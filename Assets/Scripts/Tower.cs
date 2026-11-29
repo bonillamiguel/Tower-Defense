@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
@@ -5,8 +6,16 @@ using UnityEngine;
 /// </summary>
 public class Tower : MonoBehaviour
 {
+    private static readonly List<Tower> active = new List<Tower>();
+
+    /// <summary>Every tower currently in the scene, so placement can check spacing.</summary>
+    public static IReadOnlyList<Tower> Active => active;
+
     [Tooltip("The projectile prefab to fire.")]
     [SerializeField] private Projectile projectilePrefab;
+
+    [Tooltip("Where projectiles spawn, usually the top of the tower. Leave empty to use the tower's position.")]
+    [SerializeField] private Transform firePoint;
 
     [Tooltip("How far this tower can reach, in units.")]
     [SerializeField] private float range = 8f;
@@ -18,6 +27,16 @@ public class Tower : MonoBehaviour
     [SerializeField] private float damage = 5f;
 
     private float cooldown;
+
+    private void OnEnable()
+    {
+        active.Add(this);
+    }
+
+    private void OnDisable()
+    {
+        active.Remove(this);
+    }
 
     private void Start()
     {
@@ -41,7 +60,8 @@ public class Tower : MonoBehaviour
 
         if (target != null)
         {
-            Projectile projectile = Instantiate(projectilePrefab, transform.position, Quaternion.identity);
+            Vector3 spawnPosition = firePoint != null ? firePoint.position : transform.position;
+            Projectile projectile = Instantiate(projectilePrefab, spawnPosition, Quaternion.identity);
             projectile.Launch(target, damage);
             cooldown = 1f / fireRate;
         }
