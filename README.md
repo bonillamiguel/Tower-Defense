@@ -4,7 +4,7 @@ CS 381 (Video Game Design and Development), Assignment 2. Built in Unity 6000.6.
 
 ## How to play
 
-Open `Assets/Scenes/MainMenu.unity` and press Play, then click **Play** on the title screen. (You can also open `Assets/Scenes/Level-1.unity` and play it directly.) UFOs fly along the path in 4 waves. If one reaches the end, the game is over. Destroy every UFO in every wave to win.
+Open the project in Unity 6000.6.0f1. The first time it opens, the main menu scene (`Assets/Scenes/MainMenu.unity`) opens automatically; press Play, then click **Play** on the title screen. (You can also open `Assets/Scenes/Level-1.unity` and play it directly.) UFOs fly along the path in 4 waves. If one reaches the end, the game is over. Destroy every UFO in every wave to win.
 
 | Input | Action |
 | --- | --- |
