@@ -370,7 +370,7 @@ public static class TowerDefenseSetup
 
     // Scales a model so its largest side is `size`, and centers it on its parent.
     // Returns the model's bounds in the parent's space.
-    private static Bounds FitAndCenter(GameObject model, float size)
+    internal static Bounds FitAndCenter(GameObject model, float size)
     {
         Bounds bounds = GetBounds(model);
         float largest = Mathf.Max(bounds.size.x, bounds.size.y, bounds.size.z);

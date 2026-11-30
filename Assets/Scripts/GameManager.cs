@@ -49,6 +49,12 @@ public class GameManager : MonoBehaviour
             return;
         }
 
+        if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)
+        {
+            GoToMainMenu();
+            return;
+        }
+
         // You win once every wave has spawned and every enemy is gone.
         if (!IsFinished && spawner != null && spawner.AllWavesSpawned && Enemy.Active.Count == 0)
         {
@@ -87,6 +93,18 @@ public class GameManager : MonoBehaviour
 #else
         SceneManager.LoadScene(scene.buildIndex);
 #endif
+    }
+
+    public void GoToMainMenu()
+    {
+        if (!Application.CanStreamedLevelBeLoaded(MainMenu.SceneName))
+        {
+            Debug.LogWarning("The MainMenu scene isn't in the build yet. Run Tower Defense > Build Main Menu.");
+            return;
+        }
+
+        Time.timeScale = 1f;
+        SceneManager.LoadScene(MainMenu.SceneName);
     }
 
     // Temporary on-screen display for greyboxing. Replace with real UI later.
@@ -129,11 +147,16 @@ public class GameManager : MonoBehaviour
         GUI.Label(new Rect(centerX - 400, centerY - 140, 800, 100), heading, title);
         GUI.Label(new Rect(centerX - 400, centerY - 50, 800, 50), detail, subtitle);
 
-        if (GUI.Button(new Rect(centerX - 120, centerY + 20, 240, 60), "Restart", button))
+        if (GUI.Button(new Rect(centerX - 250, centerY + 20, 240, 60), "Restart", button))
         {
             Restart();
         }
 
-        GUI.Label(new Rect(centerX - 400, centerY + 90, 800, 40), "or press R", subtitle);
+        if (GUI.Button(new Rect(centerX + 10, centerY + 20, 240, 60), "Main Menu", button))
+        {
+            GoToMainMenu();
+        }
+
+        GUI.Label(new Rect(centerX - 400, centerY + 90, 800, 40), "or press R to restart, Esc for the menu", subtitle);
     }
 }

@@ -25,15 +25,28 @@ public class TowerPlacer : MonoBehaviour
 
     [Header("Range preview")]
     [Tooltip("Color of the range circle where a tower can be placed.")]
-    [SerializeField] private Color validColor = new Color(0.3f, 1f, 0.3f, 0.9f);
+    [SerializeField] private Color validColor = new Color(0.5f, 1f, 0.95f, 1f);
 
     [Tooltip("Color of the range circle where a tower can't be placed.")]
-    [SerializeField] private Color invalidColor = new Color(1f, 0.3f, 0.3f, 0.9f);
+    [SerializeField] private Color invalidColor = new Color(1f, 0.25f, 0.25f, 1f);
+
+    [Tooltip("Width of the bright edge of the range circle.")]
+    [SerializeField] private float rimWidth = 0.25f;
+
+    [Tooltip("Width of the dark outline under the bright edge, so it shows up on any ground.")]
+    [SerializeField] private float outlineWidth = 0.5f;
+
+    [Tooltip("How see-through the inside of the range circle is. 0 is invisible, 1 is solid.")]
+    [Range(0f, 1f)]
+    [SerializeField] private float fillOpacity = 0.18f;
 
     private const int CircleSegments = 64;
 
     private Camera mainCamera;
-    private LineRenderer rangeCircle;
+    private GameObject rangePreview;
+    private MeshRenderer rangeFill;
+    private LineRenderer rangeOutline;
+    private LineRenderer rangeRim;
     private int towersPlaced;
     private int selectedIndex;
     private string message = "";
@@ -57,7 +70,7 @@ public class TowerPlacer : MonoBehaviour
             return;
         }
 
-        rangeCircle = CreateRangeCircle();
+        rangePreview = CreateRangePreview();
     }
 
     private void Update()
@@ -70,7 +83,7 @@ public class TowerPlacer : MonoBehaviour
 
         if (finished || Mouse.current == null || TowersLeft <= 0)
         {
-            rangeCircle.enabled = false;
+            rangePreview.SetActive(false);
 
             if (!finished && Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame)
             {
@@ -83,7 +96,7 @@ public class TowerPlacer : MonoBehaviour
         bool overGround = TryGetGroundPoint(Mouse.current.position.ReadValue(), out RaycastHit hit);
         string problem = overGround ? GetPlacementProblem(hit) : null;
 
-        UpdateRangeCircle(overGround, hit.point, problem == null);
+        UpdateRangePreview(overGround, hit.point, problem == null);
 
         if (!overGround || !Mouse.current.leftButton.wasPressedThisFrame)
         {
@@ -157,24 +170,83 @@ public class TowerPlacer : MonoBehaviour
         return null;
     }
 
-    private LineRenderer CreateRangeCircle()
+    // The preview is three layers, drawn bottom to top: a see-through fill over
+    // the whole range, a dark outline, and a bright rim on the outline. The dark
+    // outline keeps the rim readable on any ground color.
+    private GameObject CreateRangePreview()
     {
-        LineRenderer line = new GameObject("Range Preview").AddComponent<LineRenderer>();
-        line.transform.SetParent(transform);
+        GameObject preview = new GameObject("Range Preview");
+        preview.transform.SetParent(transform);
+
+        Material material = new Material(Shader.Find("Sprites/Default"));
+
+        GameObject fillObject = new GameObject("Fill");
+        fillObject.transform.SetParent(preview.transform, false);
+        fillObject.AddComponent<MeshFilter>().mesh = CreateDiscMesh();
+        rangeFill = fillObject.AddComponent<MeshRenderer>();
+        rangeFill.sharedMaterial = material;
+        rangeFill.sortingOrder = 0;
+        DisableShadows(rangeFill);
+
+        rangeOutline = CreateRing("Outline", preview.transform, material, outlineWidth, 1);
+        rangeRim = CreateRing("Rim", preview.transform, material, rimWidth, 2);
+
+        Color outlineColor = new Color(0f, 0f, 0f, 0.7f);
+        rangeOutline.startColor = outlineColor;
+        rangeOutline.endColor = outlineColor;
+
+        preview.SetActive(false);
+        return preview;
+    }
+
+    private static LineRenderer CreateRing(string name, Transform parent, Material material, float width, int sortingOrder)
+    {
+        LineRenderer line = new GameObject(name).AddComponent<LineRenderer>();
+        line.transform.SetParent(parent, false);
         line.useWorldSpace = false;
         line.loop = true;
         line.positionCount = CircleSegments;
-        line.widthMultiplier = 0.15f;
-        line.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-        line.receiveShadows = false;
-        line.material = new Material(Shader.Find("Sprites/Default"));
-        line.enabled = false;
+        line.widthMultiplier = width;
+        line.sharedMaterial = material;
+        line.sortingOrder = sortingOrder;
+        DisableShadows(line);
         return line;
     }
 
-    private void UpdateRangeCircle(bool visible, Vector3 center, bool valid)
+    private static void DisableShadows(Renderer renderer)
     {
-        rangeCircle.enabled = visible;
+        renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+        renderer.receiveShadows = false;
+    }
+
+    // A flat circle of radius 1 lying on the ground, scaled up to the tower's range.
+    private static Mesh CreateDiscMesh()
+    {
+        Vector3[] vertices = new Vector3[CircleSegments + 1];
+        int[] triangles = new int[CircleSegments * 3];
+
+        vertices[0] = Vector3.zero;
+
+        for (int i = 0; i < CircleSegments; i++)
+        {
+            float angle = i * Mathf.PI * 2f / CircleSegments;
+            vertices[i + 1] = new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle));
+
+            // Wound clockwise seen from above, so the face points up at the camera.
+            triangles[i * 3] = 0;
+            triangles[i * 3 + 1] = i == CircleSegments - 1 ? 1 : i + 2;
+            triangles[i * 3 + 2] = i + 1;
+        }
+
+        Mesh mesh = new Mesh { name = "Range Disc", vertices = vertices, triangles = triangles };
+        mesh.RecalculateNormals();
+        mesh.RecalculateBounds();
+        return mesh;
+    }
+
+    private void UpdateRangePreview(bool visible, Vector3 center, bool valid)
+    {
+        rangePreview.SetActive(visible);
 
         if (!visible)
         {
@@ -186,15 +258,24 @@ public class TowerPlacer : MonoBehaviour
         for (int i = 0; i < CircleSegments; i++)
         {
             float angle = i * Mathf.PI * 2f / CircleSegments;
-            rangeCircle.SetPosition(i, new Vector3(Mathf.Cos(angle) * radius, 0f, Mathf.Sin(angle) * radius));
+            Vector3 point = new Vector3(Mathf.Cos(angle) * radius, 0f, Mathf.Sin(angle) * radius);
+            rangeOutline.SetPosition(i, point);
+            rangeRim.SetPosition(i, point);
         }
 
+        rangeFill.transform.localScale = new Vector3(radius, 1f, radius);
+
         // Float just above the ground so the tiles don't hide it.
-        rangeCircle.transform.position = center + Vector3.up * 0.1f;
+        rangePreview.transform.position = center + Vector3.up * 0.1f;
 
         Color color = valid ? validColor : invalidColor;
-        rangeCircle.startColor = color;
-        rangeCircle.endColor = color;
+        rangeRim.startColor = color;
+        rangeRim.endColor = color;
+
+        // The fill is a faint version of the rim color. (It gets its own copy of
+        // the material the first time, so this doesn't tint the rings.)
+        Color fill = new Color(color.r, color.g, color.b, fillOpacity);
+        rangeFill.material.color = fill;
     }
 
     // Shortest distance from a point to any segment of the path, ignoring height.

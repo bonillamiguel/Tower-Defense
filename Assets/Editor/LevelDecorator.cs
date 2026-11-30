@@ -13,7 +13,7 @@ public static class LevelDecorator
     private const string EnvironmentName = "Environment";
 
     // Width of one tile in world units. Waypoints must sit on multiples of this.
-    private const float TileSize = 4f;
+    internal const float TileSize = 4f;
 
     // The ground tiles cover this many tiles out from the center in each direction.
     private const int GridRadius = 6;
@@ -79,34 +79,10 @@ public static class LevelDecorator
         BuildPathTiles(pathCells, tiles, kitScale);
         BuildGroundAndScenery(pathSet, tiles, scenery, kitScale);
         HideOldGround();
-        MakeFirstBuildScene(environment.scene.path);
+        BuildScenes.Update();
 
         EditorSceneManager.MarkSceneDirty(environment.scene);
         Debug.Log("Environment built. Save the scene (Cmd+S), then press Play.");
-    }
-
-    // Puts this level first in File > Build Profiles so a build starts on it,
-    // and turns off any other scenes (like Unity's unused SampleScene).
-    private static void MakeFirstBuildScene(string scenePath)
-    {
-        if (string.IsNullOrEmpty(scenePath))
-        {
-            Debug.LogWarning("Save the scene first, then run this again to add it to the build.");
-            return;
-        }
-
-        var scenes = new List<EditorBuildSettingsScene> { new EditorBuildSettingsScene(scenePath, true) };
-
-        foreach (EditorBuildSettingsScene existing in EditorBuildSettings.scenes)
-        {
-            if (existing.path != scenePath)
-            {
-                scenes.Add(new EditorBuildSettingsScene(existing.path, false));
-            }
-        }
-
-        EditorBuildSettings.scenes = scenes.ToArray();
-        Debug.Log($"{scenePath} is now the first scene in the build.");
     }
 
     // Every grid cell the path passes through, in order from start to end.
@@ -216,7 +192,7 @@ public static class LevelDecorator
     }
 
     // Puts a tile in a grid cell with its top surface at y = 0, level with the ground collider.
-    private static GameObject PlaceTile(string modelName, Vector2Int cell, Transform parent, float kitScale)
+    internal static GameObject PlaceTile(string modelName, Vector2Int cell, Transform parent, float kitScale)
     {
         GameObject tile = TowerDefenseSetup.InstantiateModel(modelName, parent);
         tile.name = $"{modelName} ({cell.x}, {cell.y})";
@@ -229,7 +205,7 @@ public static class LevelDecorator
         return tile;
     }
 
-    private static void PlaceScenery(string modelName, Vector2Int cell, Transform parent, float kitScale, System.Random random)
+    internal static void PlaceScenery(string modelName, Vector2Int cell, Transform parent, float kitScale, System.Random random)
     {
         GameObject root = new GameObject($"{modelName} ({cell.x}, {cell.y})");
         root.transform.SetParent(parent);
@@ -258,7 +234,7 @@ public static class LevelDecorator
     }
 
     // Spins a road tile in 90 degree steps until its open sides match the ones the path needs.
-    private static void RotateToFit(GameObject tile, string modelName, bool[] needOpen)
+    internal static void RotateToFit(GameObject tile, string modelName, bool[] needOpen)
     {
         bool[] isOpen = FindOpenSides(tile);
 
@@ -382,7 +358,7 @@ public static class LevelDecorator
     }
 
     // How wide the plain grass tile model is at its imported size.
-    private static float MeasureTileWidth()
+    internal static float MeasureTileWidth()
     {
         GameObject probe = TowerDefenseSetup.InstantiateModel("tile", null);
         Bounds bounds = TowerDefenseSetup.GetBounds(probe);
