@@ -79,9 +79,34 @@ public static class LevelDecorator
         BuildPathTiles(pathCells, tiles, kitScale);
         BuildGroundAndScenery(pathSet, tiles, scenery, kitScale);
         HideOldGround();
+        MakeFirstBuildScene(environment.scene.path);
 
         EditorSceneManager.MarkSceneDirty(environment.scene);
         Debug.Log("Environment built. Save the scene (Cmd+S), then press Play.");
+    }
+
+    // Puts this level first in File > Build Profiles so a build starts on it,
+    // and turns off any other scenes (like Unity's unused SampleScene).
+    private static void MakeFirstBuildScene(string scenePath)
+    {
+        if (string.IsNullOrEmpty(scenePath))
+        {
+            Debug.LogWarning("Save the scene first, then run this again to add it to the build.");
+            return;
+        }
+
+        var scenes = new List<EditorBuildSettingsScene> { new EditorBuildSettingsScene(scenePath, true) };
+
+        foreach (EditorBuildSettingsScene existing in EditorBuildSettings.scenes)
+        {
+            if (existing.path != scenePath)
+            {
+                scenes.Add(new EditorBuildSettingsScene(existing.path, false));
+            }
+        }
+
+        EditorBuildSettings.scenes = scenes.ToArray();
+        Debug.Log($"{scenePath} is now the first scene in the build.");
     }
 
     // Every grid cell the path passes through, in order from start to end.
@@ -150,7 +175,7 @@ public static class LevelDecorator
             }
             else if (i == pathCells.Count - 1)
             {
-                modelName = "tile-end";
+                modelName = "tile-spawn-end-round"; // Exit portal where the UFOs escape.
             }
             else
             {
