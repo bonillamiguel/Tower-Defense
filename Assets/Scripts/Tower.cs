@@ -35,6 +35,19 @@ public class Tower : MonoBehaviour
     [Tooltip("How fast projectiles fly, in units per second.")]
     [SerializeField] private float projectileSpeed = 20f;
 
+    [Header("Turning")]
+    [Tooltip("The part of the model that swivels to aim, like the cannon on top. Leave empty for a tower that doesn't turn.")]
+    [SerializeField] private Transform turret;
+
+    [Tooltip("How fast the turret swivels, in degrees per second.")]
+    [SerializeField] private float turnSpeed = 360f;
+
+    [Tooltip("The turret only fires once it's pointing within this many degrees of its aim point.")]
+    [SerializeField] private float fireAngle = 15f;
+
+    [Tooltip("Extra rotation if the model's barrel doesn't point along its forward (blue) axis. Try 90, 180, or -90.")]
+    [SerializeField] private float modelYawOffset = 0f;
+
     private float cooldown;
 
     public string DisplayName => displayName;
@@ -63,22 +76,50 @@ public class Tower : MonoBehaviour
     {
         cooldown -= Time.deltaTime;
 
-        if (cooldown > 0f)
+        // Track a target every frame so the turret keeps turning between shots.
+        Enemy target = FindClosestEnemyInRange();
+
+        if (target == null)
         {
             return;
         }
 
-        Enemy target = FindClosestEnemyInRange();
+        Vector3 spawnPosition = firePoint != null ? firePoint.position : transform.position;
+        Vector3 aimPoint = PredictAimPoint(spawnPosition, target.transform.position, target.Velocity, projectileSpeed);
 
-        if (target != null)
+        bool facingTarget = TurnToward(aimPoint);
+
+        if (cooldown <= 0f && facingTarget)
         {
-            Vector3 spawnPosition = firePoint != null ? firePoint.position : transform.position;
-            Vector3 aimPoint = PredictAimPoint(spawnPosition, target.transform.position, target.Velocity, projectileSpeed);
-
             Projectile projectile = Instantiate(projectilePrefab, spawnPosition, Quaternion.identity);
             projectile.Launch(aimPoint - spawnPosition, projectileSpeed, damage);
             cooldown = 1f / fireRate;
         }
+    }
+
+    /// <summary>
+    /// Swivels the turret around the vertical axis toward a point.
+    /// Returns true once it's pointing close enough to fire.
+    /// </summary>
+    private bool TurnToward(Vector3 point)
+    {
+        if (turret == null)
+        {
+            return true; // Nothing to turn, so it's always ready.
+        }
+
+        Vector3 direction = point - turret.position;
+        direction.y = 0f;
+
+        if (direction.sqrMagnitude < 0.0001f)
+        {
+            return true; // Target is directly above or below.
+        }
+
+        Quaternion facing = Quaternion.LookRotation(direction) * Quaternion.Euler(0f, modelYawOffset, 0f);
+        turret.rotation = Quaternion.RotateTowards(turret.rotation, facing, turnSpeed * Time.deltaTime);
+
+        return Quaternion.Angle(turret.rotation, facing) <= fireAngle;
     }
 
     /// <summary>
