@@ -20,7 +20,21 @@ public class MenuCamera : MonoBehaviour
     [Tooltip("Shifts the view so the center appears this far right of the middle of the screen, leaving room for the menu.")]
     [SerializeField] private float lookOffset = 9f;
 
+    [Tooltip("Background color behind the diorama.")]
+    [SerializeField] private Color skyColor = new Color(0.55f, 0.78f, 0.95f);
+
     private float angle;
+
+    private void Start()
+    {
+        // The camera looks down at the diorama, so a skybox would only show its
+        // muddy "ground" half behind it. A flat sky color looks cleaner.
+        if (TryGetComponent(out Camera menuCamera))
+        {
+            menuCamera.clearFlags = CameraClearFlags.SolidColor;
+            menuCamera.backgroundColor = skyColor;
+        }
+    }
 
     private void Update()
     {

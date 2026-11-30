@@ -84,25 +84,34 @@ public class MainMenu : MonoBehaviour
         float x = panel.x + 60;
         float width = panel.width - 120;
 
-        GUIStyle title = new GUIStyle(GUI.skin.label) { fontSize = 96, fontStyle = FontStyle.Bold, wordWrap = true };
+        GUIStyle title = UiTheme.Style(GUI.skin.label, 96, isTitle: true);
+        title.wordWrap = true;
         title.normal.textColor = new Color(1f, 0.85f, 0.3f);
-        GUIStyle subtitle = new GUIStyle(GUI.skin.label) { fontSize = 30, wordWrap = true };
-        GUIStyle button = new GUIStyle(GUI.skin.button) { fontSize = 40 };
+        GUIStyle subtitle = UiTheme.Style(GUI.skin.label, 30);
+        subtitle.wordWrap = true;
+        GUIStyle button = UiTheme.Style(GUI.skin.button, 40);
 
-        GUI.Label(new Rect(x, 180, width, 250), "TOWER\nDEFENSE", title);
-        GUI.Label(new Rect(x, 430, width, 100), "Stop the UFOs before they reach the exit portal.", subtitle);
+        // Each block is placed below the last one at its real height, so text
+        // never gets cut off, whatever the font.
+        float y = 160;
+        y = DrawText(x, y, width, "TOWER\nDEFENSE", title) + 20;
+        y = DrawText(x, y, width, "Stop the UFOs before they reach the exit portal.", subtitle) + 50;
 
-        if (GUI.Button(new Rect(x, 580, width, 90), "Play", button))
+        if (GUI.Button(new Rect(x, y, width, ButtonHeight), "Play", button))
         {
             Play();
         }
 
-        if (GUI.Button(new Rect(x, 690, width, 90), "How to Play", button))
+        y += ButtonHeight + ButtonGap;
+
+        if (GUI.Button(new Rect(x, y, width, ButtonHeight), "How to Play", button))
         {
             showingHowToPlay = true;
         }
 
-        if (GUI.Button(new Rect(x, 800, width, 90), "Quit", button))
+        y += ButtonHeight + ButtonGap;
+
+        if (GUI.Button(new Rect(x, y, width, ButtonHeight), "Quit", button))
         {
             Quit();
         }
@@ -113,28 +122,51 @@ public class MainMenu : MonoBehaviour
         float x = panel.x + 60;
         float width = panel.width - 120;
 
-        GUIStyle heading = new GUIStyle(GUI.skin.label) { fontSize = 64, fontStyle = FontStyle.Bold };
+        GUIStyle heading = UiTheme.Style(GUI.skin.label, 64, isTitle: true);
         heading.normal.textColor = new Color(1f, 0.85f, 0.3f);
-        GUIStyle body = new GUIStyle(GUI.skin.label) { fontSize = 30, wordWrap = true, richText = true };
-        GUIStyle button = new GUIStyle(GUI.skin.button) { fontSize = 40 };
-
-        GUI.Label(new Rect(x, 120, width, 90), "How to Play", heading);
+        GUIStyle body = UiTheme.Style(GUI.skin.label, 30);
+        body.wordWrap = true;
+        body.richText = true;
+        GUIStyle button = UiTheme.Style(GUI.skin.button, 40);
 
         const string instructions =
-            "UFOs fly along the road in 4 waves. If a single one reaches the exit portal, you lose. " +
+            "UFOs fly along the road in waves. If a single one reaches the exit portal, you lose. " +
             "Destroy them all to win.\n\n" +
             "<b>1</b>  Rapid Tower: short, fires fast, light damage\n" +
             "<b>2</b>  Cannon Tower: tall, slow, heavy damage, long range\n\n" +
             "<b>Left-click</b> the grass to build the selected tower. The circle shows its range: " +
             "green where you can build, red where you can't. You only get 5 towers, so choose carefully.\n\n" +
+            "<b>Scroll</b>  Zoom in and out. <b>WASD</b> or arrows move the view while zoomed in.\n\n" +
             "<b>R</b>  Restart the level\n" +
             "<b>Esc</b>  Back to this menu";
 
-        GUI.Label(new Rect(x, 230, width, 600), instructions, body);
+        float y = DrawText(x, 100, width, "How to Play", heading) + 30;
 
-        if (GUI.Button(new Rect(x, 860, width, 90), "Back", button))
+        // The Back button sits at the bottom; shrink the instructions until they fit above it.
+        float backY = DesignHeight - 100 - ButtonHeight;
+        float available = backY - 30 - y;
+
+        while (body.fontSize > 16 && body.CalcHeight(new GUIContent(instructions), width) > available)
+        {
+            body.fontSize -= 2;
+        }
+
+        DrawText(x, y, width, instructions, body);
+
+        if (GUI.Button(new Rect(x, backY, width, ButtonHeight), "Back", button))
         {
             showingHowToPlay = false;
         }
+    }
+
+    private const float ButtonHeight = 90f;
+    private const float ButtonGap = 20f;
+
+    // Draws wrapped text at its full height and returns the y just below it.
+    private static float DrawText(float x, float y, float width, string text, GUIStyle style)
+    {
+        float height = style.CalcHeight(new GUIContent(text), width);
+        GUI.Label(new Rect(x, y, width, height), text, style);
+        return y + height;
     }
 }

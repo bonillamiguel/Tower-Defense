@@ -19,7 +19,6 @@ public static class LevelDecorator
     private const int GridRadius = 6;
 
     private const float SceneryChance = 0.22f;
-    private const int RandomSeed = 381; // Same seed, same layout every run.
 
     private static readonly string[] SceneryModels =
     {
@@ -77,7 +76,12 @@ public static class LevelDecorator
 
         var pathSet = new HashSet<Vector2Int>(pathCells);
         BuildPathTiles(pathCells, tiles, kitScale);
-        BuildGroundAndScenery(pathSet, tiles, scenery, kitScale);
+        BuildGroundAndScenery(pathSet, tiles, scenery, kitScale, SeedFor(environment.scene.name));
+
+        Transform border = new GameObject("Border").transform;
+        border.SetParent(environment.transform);
+        BuildBorder(border, kitScale, new System.Random(SeedFor(environment.scene.name) + 1));
+
         HideOldGround();
         BuildScenes.Update();
 
@@ -164,9 +168,23 @@ public static class LevelDecorator
         }
     }
 
-    private static void BuildGroundAndScenery(HashSet<Vector2Int> pathSet, Transform tiles, Transform scenery, float kitScale)
+    // A seed made from the scene name: each level gets its own scenery layout,
+    // and rebuilding the same level gives the same layout again.
+    private static int SeedFor(string sceneName)
     {
-        var random = new System.Random(RandomSeed);
+        int seed = 381;
+
+        foreach (char c in sceneName)
+        {
+            seed = seed * 31 + c;
+        }
+
+        return seed;
+    }
+
+    private static void BuildGroundAndScenery(HashSet<Vector2Int> pathSet, Transform tiles, Transform scenery, float kitScale, int seed)
+    {
+        var random = new System.Random(seed);
 
         for (int x = -GridRadius; x <= GridRadius; x++)
         {
@@ -189,6 +207,76 @@ public static class LevelDecorator
                 }
             }
         }
+    }
+
+    // Tiles for the raised ridge along the top of the border, picked at random.
+    // Repeats make the forest tiles more common.
+    private static readonly string[] RidgeModels =
+    {
+        "tile-tree-quad", "tile-tree-quad", "tile-tree-double", "tile-tree-double", "tile-tree",
+        "tile-hill", "tile-hill", "tile-rock", "tile-crystal", "tile",
+    };
+
+    // A wall of hills around the map: a ring of grass slopes rising away from the
+    // play area, then a ring of raised forest and hill tiles along the top.
+    private static void BuildBorder(Transform parent, float kitScale, System.Random random)
+    {
+        // How thick a flat tile is, and how much higher the top of a slope is than that.
+        float tileThickness = MeasureModelHeight("tile", kitScale);
+        float rise = MeasureModelHeight("tile-slope", kitScale) - tileThickness;
+
+        int slopeRing = GridRadius + 1;
+        int ridgeRing = GridRadius + 2;
+
+        for (int x = -ridgeRing; x <= ridgeRing; x++)
+        {
+            for (int z = -ridgeRing; z <= ridgeRing; z++)
+            {
+                int ring = Mathf.Max(Mathf.Abs(x), Mathf.Abs(z));
+                Vector2Int cell = new Vector2Int(x, z);
+
+                if (ring == slopeRing)
+                {
+                    // The slope rises toward the outside: north on the top row, east on the right, and so on.
+                    bool[] highSides = { z == slopeRing, x == slopeRing, z == -slopeRing, x == -slopeRing };
+                    bool isCorner = Mathf.Abs(x) == slopeRing && Mathf.Abs(z) == slopeRing;
+                    string modelName = isCorner ? "tile-corner-inner" : "tile-slope";
+
+                    GameObject tile = PlaceTileOnBase(modelName, cell, parent, kitScale, -tileThickness);
+                    RotateHighSidesToward(tile, modelName, highSides);
+                }
+                else if (ring == ridgeRing)
+                {
+                    string modelName = RidgeModels[random.Next(RidgeModels.Length)];
+                    GameObject tile = PlaceTileOnBase(modelName, cell, parent, kitScale, -tileThickness + rise);
+                    RotateAroundCenter(tile, 90f * random.Next(4));
+                }
+            }
+        }
+    }
+
+    // Puts a tile in a grid cell with its bottom at baseY. Unlike PlaceTile, this
+    // works for tiles with trees or hills on top, whose highest point isn't the ground.
+    private static GameObject PlaceTileOnBase(string modelName, Vector2Int cell, Transform parent, float kitScale, float baseY)
+    {
+        GameObject tile = TowerDefenseSetup.InstantiateModel(modelName, parent);
+        tile.name = $"{modelName} ({cell.x}, {cell.y})";
+        tile.transform.localScale *= kitScale;
+
+        Bounds bounds = TowerDefenseSetup.GetBounds(tile);
+        Vector3 cellCenter = new Vector3(cell.x * TileSize, 0f, cell.y * TileSize);
+        tile.transform.position += new Vector3(cellCenter.x - bounds.center.x, baseY - bounds.min.y, cellCenter.z - bounds.center.z);
+
+        return tile;
+    }
+
+    private static float MeasureModelHeight(string modelName, float kitScale)
+    {
+        GameObject probe = TowerDefenseSetup.InstantiateModel(modelName, null);
+        probe.transform.localScale *= kitScale;
+        float height = TowerDefenseSetup.GetBounds(probe).size.y;
+        Object.DestroyImmediate(probe);
+        return height;
     }
 
     // Puts a tile in a grid cell with its top surface at y = 0, level with the ground collider.
@@ -236,15 +324,25 @@ public static class LevelDecorator
     // Spins a road tile in 90 degree steps until its open sides match the ones the path needs.
     internal static void RotateToFit(GameObject tile, string modelName, bool[] needOpen)
     {
-        bool[] isOpen = FindOpenSides(tile);
+        RotateToMatch(tile, modelName, FindOpenSides(tile), needOpen);
+    }
 
+    // Spins a slope tile until its raised sides face the given directions.
+    private static void RotateHighSidesToward(GameObject tile, string modelName, bool[] needHigh)
+    {
+        RotateToMatch(tile, modelName, FindHighSides(tile), needHigh);
+    }
+
+    // Tries each 90 degree turn until the tile's measured sides line up with the wanted ones.
+    private static void RotateToMatch(GameObject tile, string modelName, bool[] has, bool[] want)
+    {
         for (int turns = 0; turns < 4; turns++)
         {
             bool matches = true;
 
             for (int side = 0; side < 4; side++)
             {
-                if (isOpen[side] != needOpen[(side + turns) % 4])
+                if (has[side] != want[(side + turns) % 4])
                 {
                     matches = false;
                     break;
@@ -258,12 +356,45 @@ public static class LevelDecorator
             }
         }
 
-        Debug.LogWarning($"Couldn't work out how to turn {modelName} to fit the path. It may face the wrong way.", tile);
+        Debug.LogWarning($"Couldn't work out how to turn {modelName} to fit. It may face the wrong way.", tile);
     }
 
     // Measures the tile: a side is open where the road meets the edge, which is
     // lower than the raised grass border on closed sides.
     private static bool[] FindOpenSides(GameObject tile)
+    {
+        float[] heights = MeasureSideHeights(tile);
+        float lowest = Mathf.Min(heights);
+        float highest = Mathf.Max(heights);
+        bool[] open = new bool[4];
+
+        for (int side = 0; side < 4; side++)
+        {
+            open[side] = highest - lowest > 0.01f && heights[side] < (lowest + highest) / 2f;
+        }
+
+        return open;
+    }
+
+    // Measures a slope: its raised sides are near the top of its height range.
+    // (A slope has one; an inside corner has two, next to its one low corner.)
+    private static bool[] FindHighSides(GameObject tile)
+    {
+        float[] heights = MeasureSideHeights(tile);
+        float lowest = Mathf.Min(heights);
+        float highest = Mathf.Max(heights);
+        bool[] high = new bool[4];
+
+        for (int side = 0; side < 4; side++)
+        {
+            high[side] = highest - lowest > 0.01f && heights[side] > lowest + (highest - lowest) * 0.75f;
+        }
+
+        return high;
+    }
+
+    // Surface height just inside the middle of each edge: north, east, south, west.
+    private static float[] MeasureSideHeights(GameObject tile)
     {
         Bounds bounds = TowerDefenseSetup.GetBounds(tile);
         float[] heights = new float[4];
@@ -274,17 +405,7 @@ public static class LevelDecorator
             heights[side] = SampleHeight(tile, new Vector2(bounds.center.x, bounds.center.z) + offset);
         }
 
-        float lowest = Mathf.Min(heights);
-        float highest = Mathf.Max(heights);
-        float threshold = (lowest + highest) / 2f;
-        bool[] open = new bool[4];
-
-        for (int side = 0; side < 4; side++)
-        {
-            open[side] = highest - lowest > 0.01f && heights[side] < threshold;
-        }
-
-        return open;
+        return heights;
     }
 
     // The highest point of the tile's surface straight above or below a spot.

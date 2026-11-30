@@ -320,33 +320,35 @@ public class TowerPlacer : MonoBehaviour
             return; // The end screen takes over.
         }
 
-        GUIStyle style = new GUIStyle(GUI.skin.label) { fontSize = 24 };
+        GUIStyle style = UiTheme.Style(GUI.skin.label, 24);
+        style.richText = true;
 
-        float y = 70f;
-
-        GUI.Label(new Rect(20, y, 900, 40), "Left-click the ground (not the path) to place a tower.", style);
-        y += 35f;
-
-        if (towerPrefabs.Length > 1)
-        {
-            GUI.Label(new Rect(20, y, 900, 40), "Press a number key to choose a tower type:", style);
-            y += 35f;
-        }
+        // One line under the lives counter: each tower's key and name, with the
+        // selected one highlighted, e.g. "[1] Rapid Tower   [2] Cannon Tower".
+        var line = new System.Text.StringBuilder();
 
         for (int i = 0; i < towerPrefabs.Length; i++)
         {
-            string marker = i == selectedIndex ? ">" : "   ";
-            Tower tower = towerPrefabs[i];
-            GUI.Label(new Rect(20, y, 900, 40), $"{marker} {i + 1}: {tower.DisplayName} - {tower.Description}", style);
-            y += 35f;
+            string entry = $"[{i + 1}] {towerPrefabs[i].DisplayName}";
+            line.Append(i == selectedIndex ? $"<color=#FFD94D>{entry}</color>" : $"<color=#FFFFFF99>{entry}</color>");
+            line.Append("     ");
         }
 
-        GUI.Label(new Rect(20, y, 900, 40), $"Towers left: {TowersLeft} / {maxTowers}", style);
-        y += 35f;
+        // The lower half of the HUD strip, drawn here so it's always behind this line.
+        GameManager.DrawHudStrip(GameManager.HudLineSplit, GameManager.HudStripBottom);
+        GUI.Label(new Rect(20, 70, 1200, 40), line.ToString(), style);
 
+        // Short-lived feedback when a click can't place a tower, in a dark box at the bottom center.
         if (messageTimer > 0f)
         {
-            GUI.Label(new Rect(20, y, 900, 40), message, style);
+            Vector2 size = style.CalcSize(new GUIContent(message));
+            Rect box = new Rect((Screen.width - size.x) / 2f - 20, Screen.height - size.y - 60, size.x + 40, size.y + 20);
+
+            GUI.color = new Color(0f, 0f, 0f, 0.6f);
+            GUI.DrawTexture(box, Texture2D.whiteTexture);
+            GUI.color = Color.white;
+
+            GUI.Label(new Rect(box.x + 20, box.y + 10, size.x, size.y), message, style);
         }
     }
 }

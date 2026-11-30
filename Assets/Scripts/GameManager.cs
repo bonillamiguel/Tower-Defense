@@ -13,6 +13,9 @@ public class GameManager : MonoBehaviour
     [Tooltip("How many enemies can reach the end before the game is over.")]
     [SerializeField] private int startingLives = 3;
 
+    [Tooltip("Background color around the edges of the map.")]
+    [SerializeField] private Color skyColor = new Color(0.55f, 0.78f, 0.95f);
+
     public int Lives { get; private set; }
     public bool IsGameOver => Lives <= 0;
     public bool HasWon { get; private set; }
@@ -21,6 +24,28 @@ public class GameManager : MonoBehaviour
     public bool IsFinished => IsGameOver || HasWon;
 
     private EnemySpawner spawner;
+
+    // The HUD strip covers y = 0 to HudStripBottom. The lives line sits above
+    // HudLineSplit and TowerPlacer's tower selection line below it.
+    public const float HudLineSplit = 66f;
+    public const float HudStripBottom = 108f;
+
+    /// <summary>Draws one horizontal band of the dark HUD strip, full screen width.</summary>
+    public static void DrawHudStrip(float top, float bottom)
+    {
+        GUI.color = new Color(0f, 0f, 0f, 0.5f);
+        GUI.DrawTexture(new Rect(0, top, Screen.width, bottom - top), Texture2D.whiteTexture);
+        GUI.color = Color.white;
+    }
+
+    // Levels are scenes named Level-1, Level-2, ... and play in that order.
+    private const string LevelPrefix = "Level-";
+
+    /// <summary>This level's number, or 0 if the scene isn't named Level-N.</summary>
+    public int LevelNumber { get; private set; }
+
+    /// <summary>The scene that comes after this one, or null if this is the last level.</summary>
+    public string NextLevel { get; private set; }
 
     private void Awake()
     {
@@ -39,6 +64,31 @@ public class GameManager : MonoBehaviour
     private void Start()
     {
         spawner = FindAnyObjectByType<EnemySpawner>();
+
+        // The camera looks down at the map, so a skybox would only show its muddy
+        // "ground" half around the edges. A flat sky color looks cleaner.
+        if (Camera.main != null)
+        {
+            Camera.main.clearFlags = CameraClearFlags.SolidColor;
+            Camera.main.backgroundColor = skyColor;
+
+            // Scroll-wheel zoom in every level, without adding it to each scene by hand.
+            if (!Camera.main.TryGetComponent(out CameraZoom _))
+            {
+                Camera.main.gameObject.AddComponent<CameraZoom>();
+            }
+        }
+
+        string sceneName = SceneManager.GetActiveScene().name;
+
+        if (sceneName.StartsWith(LevelPrefix) && int.TryParse(sceneName.Substring(LevelPrefix.Length), out int number))
+        {
+            LevelNumber = number;
+            string next = LevelPrefix + (number + 1);
+
+            // Only offer the next level if it exists and is in File > Build Profiles.
+            NextLevel = Application.CanStreamedLevelBeLoaded(next) ? next : null;
+        }
     }
 
     private void Update()
@@ -52,6 +102,12 @@ public class GameManager : MonoBehaviour
         if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)
         {
             GoToMainMenu();
+            return;
+        }
+
+        if (HasWon && NextLevel != null && Keyboard.current != null && Keyboard.current.enterKey.wasPressedThisFrame)
+        {
+            GoToNextLevel();
             return;
         }
 
@@ -95,6 +151,17 @@ public class GameManager : MonoBehaviour
 #endif
     }
 
+    public void GoToNextLevel()
+    {
+        if (NextLevel == null)
+        {
+            return;
+        }
+
+        Time.timeScale = 1f;
+        SceneManager.LoadScene(NextLevel);
+    }
+
     public void GoToMainMenu()
     {
         if (!Application.CanStreamedLevelBeLoaded(MainMenu.SceneName))
@@ -110,9 +177,15 @@ public class GameManager : MonoBehaviour
     // Temporary on-screen display for greyboxing. Replace with real UI later.
     private void OnGUI()
     {
-        GUIStyle style = new GUIStyle(GUI.skin.label) { fontSize = 32 };
+        // A dark strip across the top keeps the HUD readable over the map. This is
+        // the top half; TowerPlacer draws the bottom half behind its own line, since
+        // Unity doesn't guarantee which script's OnGUI draws first.
+        DrawHudStrip(0f, HudLineSplit);
+
+        GUIStyle style = UiTheme.Style(GUI.skin.label, 32);
+        string levelText = LevelNumber > 0 ? $"Level {LevelNumber}    " : "";
         string waveText = spawner != null ? $"    Wave: {spawner.CurrentWave} / {spawner.WaveCount}" : "";
-        GUI.Label(new Rect(20, 20, 800, 50), $"Lives: {Mathf.Max(Lives, 0)}{waveText}", style);
+        GUI.Label(new Rect(20, 20, 900, 50), $"{levelText}Lives: {Mathf.Max(Lives, 0)}{waveText}", style);
 
         if (IsFinished)
         {
@@ -127,36 +200,72 @@ public class GameManager : MonoBehaviour
         GUI.DrawTexture(new Rect(0, 0, Screen.width, Screen.height), Texture2D.whiteTexture);
         GUI.color = Color.white;
 
-        GUIStyle title = new GUIStyle(GUI.skin.label)
-        {
-            fontSize = 72,
-            fontStyle = FontStyle.Bold,
-            alignment = TextAnchor.MiddleCenter,
-        };
+        GUIStyle title = UiTheme.Style(GUI.skin.label, 72, isTitle: true);
+        title.alignment = TextAnchor.MiddleCenter;
         title.normal.textColor = HasWon ? new Color(0.4f, 1f, 0.4f) : new Color(1f, 0.35f, 0.35f);
 
-        GUIStyle subtitle = new GUIStyle(GUI.skin.label) { fontSize = 28, alignment = TextAnchor.MiddleCenter };
-        GUIStyle button = new GUIStyle(GUI.skin.button) { fontSize = 28 };
+        GUIStyle subtitle = UiTheme.Style(GUI.skin.label, 28);
+        subtitle.alignment = TextAnchor.MiddleCenter;
+        GUIStyle button = UiTheme.Style(GUI.skin.button, 28);
 
         float centerX = Screen.width / 2f;
         float centerY = Screen.height / 2f;
 
-        string heading = HasWon ? "YOU WIN!" : "GAME OVER";
-        string detail = HasWon ? "Every wave defeated." : "A UFO made it to the end of the path.";
+        bool hasNextLevel = HasWon && NextLevel != null;
 
-        GUI.Label(new Rect(centerX - 400, centerY - 140, 800, 100), heading, title);
+        string heading;
+        string detail;
+
+        if (!HasWon)
+        {
+            heading = "GAME OVER";
+            detail = "A UFO made it to the exit portal.";
+        }
+        else if (hasNextLevel)
+        {
+            heading = LevelNumber > 0 ? $"LEVEL {LevelNumber} COMPLETE" : "LEVEL COMPLETE";
+            detail = "Every wave defeated. On to the next one!";
+        }
+        else
+        {
+            heading = "YOU WIN!";
+            detail = LevelNumber > 1 ? "You beat every level." : "Every wave defeated.";
+        }
+
+        GUI.Label(new Rect(centerX - 600, centerY - 140, 1200, 100), heading, title);
         GUI.Label(new Rect(centerX - 400, centerY - 50, 800, 50), detail, subtitle);
 
-        if (GUI.Button(new Rect(centerX - 250, centerY + 20, 240, 60), "Restart", button))
+        // A row of buttons, centered: Next Level (when there is one), Restart, Main Menu.
+        const float buttonWidth = 240f;
+        const float gap = 20f;
+        int buttonCount = hasNextLevel ? 3 : 2;
+        float x = centerX - (buttonCount * buttonWidth + (buttonCount - 1) * gap) / 2f;
+
+        if (hasNextLevel)
+        {
+            if (GUI.Button(new Rect(x, centerY + 20, buttonWidth, 60), "Next Level", button))
+            {
+                GoToNextLevel();
+            }
+
+            x += buttonWidth + gap;
+        }
+
+        if (GUI.Button(new Rect(x, centerY + 20, buttonWidth, 60), "Restart", button))
         {
             Restart();
         }
 
-        if (GUI.Button(new Rect(centerX + 10, centerY + 20, 240, 60), "Main Menu", button))
+        x += buttonWidth + gap;
+
+        if (GUI.Button(new Rect(x, centerY + 20, buttonWidth, 60), "Main Menu", button))
         {
             GoToMainMenu();
         }
 
-        GUI.Label(new Rect(centerX - 400, centerY + 90, 800, 40), "or press R to restart, Esc for the menu", subtitle);
+        string keys = hasNextLevel
+            ? "Enter for the next level, R to restart, Esc for the menu"
+            : "or press R to restart, Esc for the menu";
+        GUI.Label(new Rect(centerX - 500, centerY + 90, 1000, 40), keys, subtitle);
     }
 }

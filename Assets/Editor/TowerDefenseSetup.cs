@@ -240,6 +240,13 @@ public static class TowerDefenseSetup
             return;
         }
 
+        // Later levels have their own waves, set in the Inspector, so leave those alone.
+        if (spawner.gameObject.scene.name != "Level-1")
+        {
+            Debug.Log($"Kept the existing waves in {spawner.gameObject.scene.name}. Only Level-1's waves are set by this menu.");
+            return;
+        }
+
         // Each wave: seconds between spawns, then (enemy type, count) groups in order.
         var waves = new (float interval, (Enemy type, int count)[] groups)[]
         {
