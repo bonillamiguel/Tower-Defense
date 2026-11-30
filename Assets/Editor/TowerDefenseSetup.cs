@@ -26,6 +26,7 @@ public static class TowerDefenseSetup
 
         Projectile rapidShot = BuildProjectilePrefab("RapidProjectile", "weapon-ammo-bullet", 0.35f);
         Projectile cannonShot = BuildProjectilePrefab("CannonProjectile", "weapon-ammo-cannonball", 0.6f);
+        Projectile sniperShot = BuildProjectilePrefab("SniperProjectile", "weapon-ammo-arrow", 1.2f, pointAlongFlight: true);
 
         // Two tower types that differ in rate of fire, projectile speed, and height (rubric, B grade).
         // Each tower is a stack of kit pieces, bottom to top, with a weapon on top.
@@ -63,6 +64,25 @@ public static class TowerDefenseSetup
             turnSpeed = 180f, // Heavy cannon swings around slowly.
         });
 
+        Tower sniperTower = BuildTowerPrefab(new TowerStats
+        {
+            prefabName = "SniperTower",
+            displayName = "Sniper Tower",
+            description = "huge range, very slow, fast heavy bolts",
+            pieces = new[]
+            {
+                "tower-square-bottom-b", "tower-square-middle-a", "tower-square-middle-b",
+                "tower-square-middle-a", "tower-square-top-b", "weapon-ballista",
+            },
+            width = 1.6f,
+            projectile = sniperShot,
+            fireRate = 1f / 3f, // One shot every 3 seconds.
+            projectileSpeed = 60f,
+            damage = 15f,
+            range = 20f,
+            turnSpeed = 120f, // Takes its time lining up a shot.
+        });
+
         // Enemy types that differ in speed and HP (rubric, A grade).
         // The existing Enemy prefab is the basic type; the others are copies of it.
         Enemy basicEnemy = BuildEnemyPrefab("Enemy", "enemy-ufo-a", speed: 6f, health: 10f, size: 2f);
@@ -74,7 +94,7 @@ public static class TowerDefenseSetup
             return; // BuildEnemyPrefab already logged why.
         }
 
-        SetUpScene(new[] { rapidTower, cannonTower });
+        SetUpScene(new[] { rapidTower, cannonTower, sniperTower });
         SetUpWaves(basicEnemy, fastEnemy, tankEnemy);
         DeleteOldAssets();
 
@@ -160,11 +180,18 @@ public static class TowerDefenseSetup
         return SavePrefab(tower, stats.prefabName).GetComponent<Tower>();
     }
 
-    private static Projectile BuildProjectilePrefab(string name, string modelName, float size)
+    // pointAlongFlight: for long projectiles like arrows, turns the model so its
+    // long side faces forward, since Projectile points the object where it flies.
+    private static Projectile BuildProjectilePrefab(string name, string modelName, float size, bool pointAlongFlight = false)
     {
         GameObject projectile = new GameObject(name);
 
         GameObject model = InstantiateModel(modelName, projectile.transform);
+        if (pointAlongFlight)
+        {
+            AlignLongestSideForward(model);
+        }
+
         FitAndCenter(model, size);
 
         // Projectiles fly under physics and detect hits with a trigger, so they
@@ -377,6 +404,21 @@ public static class TowerDefenseSetup
 
     // Scales a model so its largest side is `size`, and centers it on its parent.
     // Returns the model's bounds in the parent's space.
+    // Turns a model so its longest side runs along the parent's forward (Z) axis.
+    private static void AlignLongestSideForward(GameObject model)
+    {
+        Vector3 size = GetBounds(model).size;
+
+        if (size.x >= size.y && size.x >= size.z)
+        {
+            model.transform.Rotate(0f, 90f, 0f, Space.World);
+        }
+        else if (size.y >= size.x && size.y >= size.z)
+        {
+            model.transform.Rotate(90f, 0f, 0f, Space.World);
+        }
+    }
+
     internal static Bounds FitAndCenter(GameObject model, float size)
     {
         Bounds bounds = GetBounds(model);

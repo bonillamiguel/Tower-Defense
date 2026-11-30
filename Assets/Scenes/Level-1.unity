@@ -19850,6 +19850,7 @@ MonoBehaviour:
   towerPrefabs:
   - {fileID: 880137521120741718, guid: 753eb72ab6384456d9ffdae3434d7793, type: 3}
   - {fileID: 2458459066252216938, guid: 021d22812f89244d3be054de13fc45ab, type: 3}
+  - {fileID: 2193110454164223497, guid: 9ce1acf37675548bb908aab0bbd11d93, type: 3}
   maxTowers: 5
   minDistanceFromPath: 2
   minDistanceBetweenTowers: 2

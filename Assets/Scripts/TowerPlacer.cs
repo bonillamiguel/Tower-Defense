@@ -334,21 +334,36 @@ public class TowerPlacer : MonoBehaviour
             line.Append("     ");
         }
 
+        // How many towers are left, turning red once they're all used.
+        string countColor = TowersLeft > 0 ? "#FFFFFF" : "#FF6666";
+        line.Append($"<color={countColor}>Towers left: {TowersLeft} / {maxTowers}</color>");
+
         // The lower half of the HUD strip, drawn here so it's always behind this line.
         GameManager.DrawHudStrip(GameManager.HudLineSplit, GameManager.HudStripBottom);
-        GUI.Label(new Rect(20, 70, 1200, 40), line.ToString(), style);
+        GUI.Label(new Rect(20, 70, 1600, 40), line.ToString(), style);
 
-        // Short-lived feedback when a click can't place a tower, in a dark box at the bottom center.
+        // Bottom-center box: a short message after a click that can't place a tower,
+        // or, until the first tower is placed, how to place one.
         if (messageTimer > 0f)
         {
-            Vector2 size = style.CalcSize(new GUIContent(message));
-            Rect box = new Rect((Screen.width - size.x) / 2f - 20, Screen.height - size.y - 60, size.x + 40, size.y + 20);
-
-            GUI.color = new Color(0f, 0f, 0f, 0.6f);
-            GUI.DrawTexture(box, Texture2D.whiteTexture);
-            GUI.color = Color.white;
-
-            GUI.Label(new Rect(box.x + 20, box.y + 10, size.x, size.y), message, style);
+            DrawBottomBox(message, style);
         }
+        else if (towersPlaced == 0)
+        {
+            string switchHint = towerPrefabs.Length > 1 ? $" Press 1-{towerPrefabs.Length} to switch type." : "";
+            DrawBottomBox("Left-click the grass to place a tower." + switchHint, style);
+        }
+    }
+
+    private static void DrawBottomBox(string text, GUIStyle style)
+    {
+        Vector2 size = style.CalcSize(new GUIContent(text));
+        Rect box = new Rect((Screen.width - size.x) / 2f - 20, Screen.height - size.y - 60, size.x + 40, size.y + 20);
+
+        GUI.color = new Color(0f, 0f, 0f, 0.6f);
+        GUI.DrawTexture(box, Texture2D.whiteTexture);
+        GUI.color = Color.white;
+
+        GUI.Label(new Rect(box.x + 20, box.y + 10, size.x, size.y), text, style);
     }
 }

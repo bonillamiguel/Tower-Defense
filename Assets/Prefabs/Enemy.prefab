@@ -10,7 +10,7 @@ GameObject:
   m_Component:
   - component: {fileID: 3152385747807941950}
   - component: {fileID: 4163429191213239514}
-  - component: {fileID: 3826263319868629863}
+  - component: {fileID: 8980367670265042380}
   m_Layer: 0
   m_Name: Enemy
   m_TagString: Untagged
@@ -31,7 +31,7 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
-  - {fileID: 7580138778012623129}
+  - {fileID: 7351864176589666101}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!114 &4163429191213239514
@@ -50,7 +50,7 @@ MonoBehaviour:
   path: {fileID: 0}
   speed: 6
   turnSpeed: 360
---- !u!65 &3826263319868629863
+--- !u!65 &8980367670265042380
 BoxCollider:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -71,7 +71,7 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 2, y: 1.3557968, z: 2}
   m_Center: {x: 0, y: 0, z: 0}
---- !u!1001 &7978313054849222386
+--- !u!1001 &7029460381671526622
 PrefabInstance:
   m_ObjectHideFlags: 0
   serializedVersion: 2
@@ -140,8 +140,8 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 2ed23493b13464f6ea746549daca49db, type: 3}
---- !u!4 &7580138778012623129 stripped
+--- !u!4 &7351864176589666101 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 2ed23493b13464f6ea746549daca49db, type: 3}
-  m_PrefabInstance: {fileID: 7978313054849222386}
+  m_PrefabInstance: {fileID: 7029460381671526622}
   m_PrefabAsset: {fileID: 0}

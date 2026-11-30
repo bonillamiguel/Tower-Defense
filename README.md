@@ -10,6 +10,7 @@ Open `Assets/Scenes/MainMenu.unity` and press Play, then click **Play** on the t
 | --- | --- |
 | `1` | Select the Rapid Tower (short, fires fast, light damage) |
 | `2` | Select the Cannon Tower (tall, fires slowly, heavy damage, long range) |
+| `3` | Select the Sniper Tower (huge range, one shot every 3 seconds, fast heavy bolts) |
 | Left click | Place the selected tower on the ground (not on the path). You can place 5 towers. A circle under the mouse shows the tower's range: green where you can build, red where you can't. |
 | Scroll wheel | Zoom in toward the mouse, or back out to the full map |
 | `W` `A` `S` `D` / arrow keys | Move the view while zoomed in |
@@ -18,7 +19,7 @@ Open `Assets/Scenes/MainMenu.unity` and press Play, then click **Play** on the t
 
 ## Features
 
-- Two tower types that differ in fire rate, projectile speed, and height
+- Three tower types (Rapid, Cannon, Sniper) that differ in fire rate, projectile speed, range, and height
 - Three enemy types that differ in speed and HP: Basic, Fast, and Tank
 - Towers lead their shots: they aim where the enemy will be when the shot arrives, using its current position and velocity (`Tower.PredictAimPoint`)
 - Turrets swivel to face their aim point before firing

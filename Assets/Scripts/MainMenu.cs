@@ -133,7 +133,8 @@ public class MainMenu : MonoBehaviour
             "UFOs fly along the road in waves. If a single one reaches the exit portal, you lose. " +
             "Destroy them all to win.\n\n" +
             "<b>1</b>  Rapid Tower: short, fires fast, light damage\n" +
-            "<b>2</b>  Cannon Tower: tall, slow, heavy damage, long range\n\n" +
+            "<b>2</b>  Cannon Tower: tall, slow, heavy damage, long range\n" +
+            "<b>3</b>  Sniper Tower: huge range, very slow, fast heavy bolts\n\n" +
             "<b>Left-click</b> the grass to build the selected tower. The circle shows its range: " +
             "green where you can build, red where you can't. You only get 5 towers, so choose carefully.\n\n" +
             "<b>Scroll</b>  Zoom in and out. <b>WASD</b> or arrows move the view while zoomed in.\n\n" +
