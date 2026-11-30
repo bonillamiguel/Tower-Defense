@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -49,6 +50,7 @@ public static class LevelDecorator
             return; // LoadModel already explained what's missing.
         }
 
+        SnapWaypointsToGrid(path);
         List<Vector2Int> pathCells = GetPathCells(path);
 
         if (pathCells == null)
@@ -99,9 +101,9 @@ public static class LevelDecorator
             Vector3 point = path.GetPosition(i);
             Vector2Int cell = new Vector2Int(Mathf.RoundToInt(point.x / TileSize), Mathf.RoundToInt(point.z / TileSize));
 
-            if (Mathf.Abs(point.x - cell.x * TileSize) > 0.5f || Mathf.Abs(point.z - cell.y * TileSize) > 0.5f)
+            if (Mathf.Abs(cell.x) > GridRadius || Mathf.Abs(cell.y) > GridRadius)
             {
-                Debug.LogWarning($"Waypoint {i} at {point} isn't on the {TileSize}-unit tile grid, so the road may not line up with it.");
+                Debug.LogWarning($"Waypoint {i} at {point} is off the edge of the map. Keep X and Z between {-GridRadius * TileSize} and {GridRadius * TileSize}.");
             }
 
             if (cells.Count == 0)
@@ -132,40 +134,109 @@ public static class LevelDecorator
 
     private static void BuildPathTiles(List<Vector2Int> pathCells, Transform parent, float kitScale)
     {
+        // Which sides each cell's road comes out of. A cell the path passes through
+        // more than once (where it crosses itself) collects the openings from every
+        // pass, so it gets one crossroads or T-junction tile instead of overlapping pieces.
+        var openings = new Dictionary<Vector2Int, bool[]>();
+        var cellOrder = new List<Vector2Int>();
+
         for (int i = 0; i < pathCells.Count; i++)
         {
-            // Which sides of this tile the road needs to come out of.
-            bool[] needOpen = new bool[4];
+            Vector2Int cell = pathCells[i];
+
+            if (!openings.TryGetValue(cell, out bool[] needOpen))
+            {
+                needOpen = new bool[4];
+                openings[cell] = needOpen;
+                cellOrder.Add(cell);
+            }
 
             if (i > 0)
             {
-                needOpen[DirectionIndex(pathCells[i - 1] - pathCells[i])] = true;
+                needOpen[DirectionIndex(pathCells[i - 1] - cell)] = true;
             }
 
             if (i < pathCells.Count - 1)
             {
-                needOpen[DirectionIndex(pathCells[i + 1] - pathCells[i])] = true;
+                needOpen[DirectionIndex(pathCells[i + 1] - cell)] = true;
             }
+        }
 
+        Vector2Int start = pathCells[0];
+        Vector2Int end = pathCells[pathCells.Count - 1];
+
+        foreach (Vector2Int cell in cellOrder)
+        {
+            bool[] needOpen = openings[cell];
+            int openCount = needOpen.Count(open => open);
             string modelName;
 
-            if (i == 0)
+            if (openCount == 1 && cell == start)
             {
                 modelName = "tile-spawn-end"; // Where the UFOs come out.
             }
-            else if (i == pathCells.Count - 1)
+            else if (openCount == 1 && cell == end)
             {
                 modelName = "tile-spawn-end-round"; // Exit portal where the UFOs escape.
             }
-            else
+            else if (openCount == 4)
+            {
+                modelName = "tile-crossing";
+            }
+            else if (openCount == 3)
+            {
+                modelName = "tile-split";
+            }
+            else if (openCount == 2)
             {
                 bool straight = (needOpen[0] && needOpen[2]) || (needOpen[1] && needOpen[3]);
                 modelName = straight ? "tile-straight" : "tile-corner-square";
             }
+            else
+            {
+                modelName = "tile-end";
+            }
 
-            GameObject tile = PlaceTile(modelName, pathCells[i], parent, kitScale);
-            RotateToFit(tile, modelName, needOpen);
+            GameObject tile = PlaceTile(modelName, cell, parent, kitScale);
+
+            // A crossroads is open on every side, so any rotation fits.
+            if (openCount < 4)
+            {
+                RotateToFit(tile, modelName, needOpen);
+            }
         }
+    }
+
+    // Moves each waypoint to the nearest tile center, so the road and the UFOs'
+    // flight line match exactly. Undo (Cmd+Z) puts them back.
+    private static void SnapWaypointsToGrid(WaypointPath path)
+    {
+        int moved = 0;
+
+        foreach (Transform waypoint in path.transform)
+        {
+            Vector3 position = waypoint.position;
+            Vector3 snapped = new Vector3(SnapToGrid(position.x), position.y, SnapToGrid(position.z));
+
+            if ((snapped - position).sqrMagnitude > 0.0001f)
+            {
+                Undo.RecordObject(waypoint, "Snap waypoints to grid");
+                waypoint.position = snapped;
+                Debug.Log($"Moved {waypoint.name} from ({position.x}, {position.z}) to ({snapped.x}, {snapped.z}) to line up with the tiles.", waypoint);
+                moved++;
+            }
+        }
+
+        if (moved > 0)
+        {
+            Debug.Log($"Snapped {moved} waypoint(s) onto the {TileSize}-unit tile grid.");
+        }
+    }
+
+    // Halfway values round away from zero, so -10 becomes -12 and 10 becomes 12, symmetrically.
+    private static float SnapToGrid(float value)
+    {
+        return (float)System.Math.Round(value / TileSize, System.MidpointRounding.AwayFromZero) * TileSize;
     }
 
     // A seed made from the scene name: each level gets its own scenery layout,
