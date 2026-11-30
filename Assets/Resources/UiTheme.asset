@@ -13,4 +13,4 @@ MonoBehaviour:
   m_Name: UiTheme
   m_EditorClassIdentifier: 
   titleFont: {fileID: 12800000, guid: e2b2069d45c1c4080932ac88ccd8059b, type: 3}
-  bodyFont: {fileID: 12800000, guid: ec3bbc22bc6ad4c41b27d201f9b61645, type: 3}
+  bodyFont: {fileID: 12800000, guid: 335fcf4c052da4855bd15473be6186f4, type: 3}

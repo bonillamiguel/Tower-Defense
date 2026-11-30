@@ -30,10 +30,10 @@ public class EnemySpawner : MonoBehaviour
     [Tooltip("Leave empty to use the first WaypointPath found in the scene.")]
     [SerializeField] private WaypointPath path;
 
-    [Tooltip("Seconds to wait before the first wave.")]
-    [SerializeField] private float firstWaveDelay = 2f;
+    [Tooltip("Build time before the first wave, in seconds. The player can skip it with Space.")]
+    [SerializeField] private float preRoundTime = 15f;
 
-    [Tooltip("Seconds between the last spawn of one wave and the start of the next.")]
+    [Tooltip("Countdown between the last spawn of one wave and the start of the next, in seconds. Also skippable.")]
     [SerializeField] private float timeBetweenWaves = 5f;
 
     [SerializeField] private Wave[] waves;
@@ -45,6 +45,22 @@ public class EnemySpawner : MonoBehaviour
     public int CurrentWave { get; private set; }
 
     public int WaveCount => waves != null ? waves.Length : 0;
+
+    /// <summary>Seconds until the next wave starts, or 0 while a wave is spawning.</summary>
+    public float Countdown { get; private set; }
+
+    public bool IsCountingDown => Countdown > 0f;
+
+    private bool skipCountdown;
+
+    /// <summary>Ends the current countdown so the next wave starts right away.</summary>
+    public void StartNextWaveNow()
+    {
+        if (IsCountingDown)
+        {
+            skipCountdown = true;
+        }
+    }
 
     private void Start()
     {
@@ -65,7 +81,7 @@ public class EnemySpawner : MonoBehaviour
 
     private IEnumerator RunWaves()
     {
-        yield return new WaitForSeconds(firstWaveDelay);
+        yield return CountDown(preRoundTime);
 
         for (int i = 0; i < waves.Length; i++)
         {
@@ -89,12 +105,28 @@ public class EnemySpawner : MonoBehaviour
 
             if (i < waves.Length - 1)
             {
-                yield return new WaitForSeconds(timeBetweenWaves);
+                yield return CountDown(timeBetweenWaves);
             }
         }
 
         AllWavesSpawned = true;
         Debug.Log("All waves have spawned.");
+    }
+
+    // Waits the given seconds while publishing the time left, unless the player skips it.
+    private IEnumerator CountDown(float seconds)
+    {
+        skipCountdown = false;
+        Countdown = seconds;
+
+        while (Countdown > 0f && !skipCountdown)
+        {
+            yield return null;
+            Countdown -= Time.deltaTime;
+        }
+
+        Countdown = 0f;
+        skipCountdown = false;
     }
 
     private void SpawnEnemy(Enemy enemyPrefab)

@@ -35,6 +35,10 @@ public class Tower : MonoBehaviour
     [Tooltip("How fast projectiles fly, in units per second.")]
     [SerializeField] private float projectileSpeed = 20f;
 
+    [Tooltip("How many enemies one shot can pass through and damage before it stops. 1 is a normal shot.")]
+    [Min(1)]
+    [SerializeField] private int enemiesPerShot = 1;
+
     [Header("Turning")]
     [Tooltip("The part of the model that swivels to aim, like the cannon on top. Leave empty for a tower that doesn't turn.")]
     [SerializeField] private Transform turret;
@@ -93,7 +97,7 @@ public class Tower : MonoBehaviour
         if (cooldown <= 0f && facingTarget)
         {
             Projectile projectile = Instantiate(projectilePrefab, spawnPosition, Quaternion.identity);
-            projectile.Launch(aimPoint - spawnPosition, projectileSpeed, damage);
+            projectile.Launch(aimPoint - spawnPosition, projectileSpeed, damage, enemiesPerShot);
             cooldown = 1f / fireRate;
         }
     }

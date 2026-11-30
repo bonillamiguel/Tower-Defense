@@ -134,10 +134,11 @@ public class MainMenu : MonoBehaviour
             "Destroy them all to win.\n\n" +
             "<b>1</b>  Rapid Tower: short, fires fast, light damage\n" +
             "<b>2</b>  Cannon Tower: tall, slow, heavy damage, long range\n" +
-            "<b>3</b>  Sniper Tower: huge range, very slow, fast heavy bolts\n\n" +
+            "<b>3</b>  Sniper Tower: huge range, very slow, arrows pierce up to 3 UFOs\n\n" +
             "<b>Left-click</b> the grass to build the selected tower. The circle shows its range: " +
             "green where you can build, red where you can't. You only get 5 towers, so choose carefully.\n\n" +
             "<b>Scroll</b>  Zoom in and out. <b>WASD</b> or arrows move the view while zoomed in.\n\n" +
+            "<b>Space</b>  Skip the countdown and send the next wave now\n" +
             "<b>R</b>  Restart the level\n" +
             "<b>Esc</b>  Back to this menu";
 

@@ -105,6 +105,11 @@ public class GameManager : MonoBehaviour
             return;
         }
 
+        if (!IsFinished && spawner != null && Keyboard.current != null && Keyboard.current.spaceKey.wasPressedThisFrame)
+        {
+            spawner.StartNextWaveNow();
+        }
+
         if (HasWon && NextLevel != null && Keyboard.current != null && Keyboard.current.enterKey.wasPressedThisFrame)
         {
             GoToNextLevel();
@@ -187,10 +192,41 @@ public class GameManager : MonoBehaviour
         string waveText = spawner != null ? $"    Wave: {spawner.CurrentWave} / {spawner.WaveCount}" : "";
         GUI.Label(new Rect(20, 20, 900, 50), $"{levelText}Lives: {Mathf.Max(Lives, 0)}{waveText}", style);
 
+        if (!IsFinished && spawner != null && spawner.IsCountingDown)
+        {
+            DrawCountdown();
+        }
+
         if (IsFinished)
         {
             DrawEndScreen();
         }
+    }
+
+    // "WAVE 2 IN 4   Space: start now", right-aligned on the HUD's top line,
+    // so it never covers the map.
+    private void DrawCountdown()
+    {
+        int seconds = Mathf.CeilToInt(spawner.Countdown);
+        GUIContent heading = new GUIContent($"WAVE {spawner.CurrentWave + 1} IN {seconds}");
+        GUIContent hint = new GUIContent("Space: start now");
+
+        GUIStyle big = UiTheme.Style(GUI.skin.label, 36, isTitle: true);
+        big.normal.textColor = new Color(1f, 0.85f, 0.3f);
+        GUIStyle small = UiTheme.Style(GUI.skin.label, 24);
+
+        Vector2 headingSize = big.CalcSize(heading);
+        Vector2 hintSize = small.CalcSize(hint);
+        const float gap = 24f;
+        const float rightMargin = 24f;
+
+        // Both pieces centered vertically on the top line, which ends at HudLineSplit.
+        float lineCenter = HudLineSplit / 2f + 6f;
+        float hintX = Screen.width - rightMargin - hintSize.x;
+        float headingX = hintX - gap - headingSize.x;
+
+        GUI.Label(new Rect(headingX, lineCenter - headingSize.y / 2f, headingSize.x, headingSize.y), heading, big);
+        GUI.Label(new Rect(hintX, lineCenter - hintSize.y / 2f, hintSize.x, hintSize.y), hint, small);
     }
 
     private void DrawEndScreen()

@@ -100,13 +100,14 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Tower
   displayName: Sniper Tower
-  description: huge range, very slow, fast heavy bolts
+  description: huge range, very slow, arrows pierce 3 UFOs
   projectilePrefab: {fileID: 3927933223114140292, guid: bea0b89839cf745048b121b836dfa4b2, type: 3}
   firePoint: {fileID: 2988994087315416484}
   range: 20
   fireRate: 0.33333334
   damage: 15
   projectileSpeed: 60
+  enemiesPerShot: 3
   turret: {fileID: 5673605603417537191}
   turnSpeed: 120
   fireAngle: 15

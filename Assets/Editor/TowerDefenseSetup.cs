@@ -68,7 +68,7 @@ public static class TowerDefenseSetup
         {
             prefabName = "SniperTower",
             displayName = "Sniper Tower",
-            description = "huge range, very slow, fast heavy bolts",
+            description = "huge range, very slow, arrows pierce 3 UFOs",
             pieces = new[]
             {
                 "tower-square-bottom-b", "tower-square-middle-a", "tower-square-middle-b",
@@ -81,6 +81,7 @@ public static class TowerDefenseSetup
             damage = 15f,
             range = 20f,
             turnSpeed = 120f, // Takes its time lining up a shot.
+            enemiesPerShot = 3, // Arrows pierce through up to 3 UFOs.
         });
 
         // Enemy types that differ in speed and HP (rubric, A grade).
@@ -114,6 +115,7 @@ public static class TowerDefenseSetup
         public float damage;
         public float range;
         public float turnSpeed;
+        public int enemiesPerShot; // 0 means the default of 1.
     }
 
     private static Tower BuildTowerPrefab(TowerStats stats)
@@ -174,6 +176,7 @@ public static class TowerDefenseSetup
         serialized.FindProperty("range").floatValue = stats.range;
         serialized.FindProperty("turret").objectReferenceValue = turret;
         serialized.FindProperty("turnSpeed").floatValue = stats.turnSpeed;
+        serialized.FindProperty("enemiesPerShot").intValue = Mathf.Max(1, stats.enemiesPerShot);
         serialized.ApplyModifiedPropertiesWithoutUndo();
 
         Debug.Log($"{stats.prefabName} is {modelBounds.size.y:0.0} units tall.");

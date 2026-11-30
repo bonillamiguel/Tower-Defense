@@ -10,10 +10,11 @@ Open `Assets/Scenes/MainMenu.unity` and press Play, then click **Play** on the t
 | --- | --- |
 | `1` | Select the Rapid Tower (short, fires fast, light damage) |
 | `2` | Select the Cannon Tower (tall, fires slowly, heavy damage, long range) |
-| `3` | Select the Sniper Tower (huge range, one shot every 3 seconds, fast heavy bolts) |
+| `3` | Select the Sniper Tower (huge range, one shot every 3 seconds, fast arrows that pierce up to 3 UFOs) |
 | Left click | Place the selected tower on the ground (not on the path). You can place 5 towers. A circle under the mouse shows the tower's range: green where you can build, red where you can't. |
 | Scroll wheel | Zoom in toward the mouse, or back out to the full map |
 | `W` `A` `S` `D` / arrow keys | Move the view while zoomed in |
+| `Space` | Skip the countdown and start the next wave now |
 | `R` | Restart the level (also a button on the win and game over screens) |
 | `Esc` | Back to the main menu (also a button on the win and game over screens) |
 
@@ -26,6 +27,7 @@ Open `Assets/Scenes/MainMenu.unity` and press Play, then click **Play** on the t
 - Projectiles fly under physics (Rigidbody + trigger collider)
 - Tiled ground with a road along the enemy path, and trees, rocks, and crystals as scenery
 - Main menu with a How to Play screen, over an animated diorama
+- Countdown before each wave (15 seconds of build time before the first), skippable with Space
 - Win and game over screens with restart
 
 ## Rebuilding the prefabs
@@ -51,4 +53,4 @@ If a level doesn't show up as the next one, run **Tower Defense → Update Build
 
 3D models: [Tower Defense Kit](https://kenney.nl/assets/tower-defense-kit) by Kenney (www.kenney.nl), CC0. See `Assets/Models/License.txt`.
 
-Fonts: [Kenney Fonts](https://kenney.nl/assets/kenney-fonts) by Kenney (www.kenney.nl), CC0. The game uses Kenney Rocket for titles and Kenney Future for other text; change them on `Assets/Resources/UiTheme.asset`.
+Fonts: [Kenney Fonts](https://kenney.nl/assets/kenney-fonts) by Kenney (www.kenney.nl), CC0. The game uses Kenney Rocket for titles and Kenney Mini for other text; change them on `Assets/Resources/UiTheme.asset`.

@@ -104,9 +104,10 @@ public static class MainMenuBuilder
             LevelDecorator.RotateToFit(tile, modelName, needOpen);
         }
 
-        // Grass everywhere else, with towers on two tiles and scenery scattered on others.
+        // Grass everywhere else, with one of each tower and scenery scattered on others.
         Vector2Int rapidCell = new Vector2Int(-1, 1);
         Vector2Int cannonCell = new Vector2Int(1, -1);
+        Vector2Int sniperCell = new Vector2Int(2, 1);
 
         for (int x = -GridRadius; x <= GridRadius; x++)
         {
@@ -128,6 +129,10 @@ public static class MainMenuBuilder
                 else if (cell == cannonCell)
                 {
                     PlaceTower("CannonTower", cell, diorama);
+                }
+                else if (cell == sniperCell)
+                {
+                    PlaceTower("SniperTower", cell, diorama);
                 }
                 else if (random.NextDouble() < SceneryChance)
                 {
