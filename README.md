@@ -45,7 +45,7 @@ Levels are scenes named `Level-1`, `Level-2`, `Level-3`, ... Beating one offers 
 1. Duplicate the last level in the Project window (Cmd+D / Ctrl+D) and rename it to the next number, e.g. `Level-2`. Open it.
 2. Move the waypoints under `Path`. Each waypoint's X and Z must be multiples of 4 between -24 and 24, and each step must run straight along X or Z.
 3. Run **Tower Defense → Build Path Tiles and Scenery**. It rebuilds the road and adds the scene to the build. Save the scene.
-4. Change the waves on `EnemySpawner` and the tower limit on `TowerPlacer` in the Inspector. (**Set Up Level** only overwrites Level-1's waves.)
+4. Change the waves on `EnemySpawner` and the tower limit on `TowerPlacer` in the Inspector. Or add a wave preset for the level in `WavePreset` in `Assets/Editor/TowerDefenseSetup.cs` and run **Tower Defense → Set Waves for This Level**. (Levels with a preset get it reapplied by **Set Up Level**; levels without one keep their Inspector waves.)
 
 If a level doesn't show up as the next one, run **Tower Defense → Update Build Scenes**.
 

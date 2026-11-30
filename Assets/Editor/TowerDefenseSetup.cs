@@ -260,6 +260,56 @@ public static class TowerDefenseSetup
         return saved.GetComponent<Enemy>();
     }
 
+    // Applies the open level's wave preset without rebuilding any prefabs.
+    [MenuItem("Tower Defense/Set Waves for This Level")]
+    private static void SetWavesForThisLevel()
+    {
+        Enemy basic = AssetDatabase.LoadAssetAtPath<Enemy>(BaseEnemyPath);
+        Enemy fast = AssetDatabase.LoadAssetAtPath<Enemy>($"{PrefabFolder}/FastEnemy.prefab");
+        Enemy tank = AssetDatabase.LoadAssetAtPath<Enemy>($"{PrefabFolder}/TankEnemy.prefab");
+
+        if (basic == null || fast == null || tank == null)
+        {
+            Debug.LogError("Enemy prefabs are missing. Run Tower Defense > Set Up Level first.");
+            return;
+        }
+
+        SetUpWaves(basic, fast, tank);
+    }
+
+    // Each wave: seconds between spawns, then (enemy type, count) groups in spawn order.
+    // Levels without a preset here keep whatever waves are set in the Inspector.
+    private static (float interval, (Enemy type, int count)[] groups)[] WavePreset(string levelName, Enemy basic, Enemy fast, Enemy tank)
+    {
+        switch (levelName)
+        {
+            case "Level-1":
+                return new[]
+                {
+                    (1.0f, new[] { (basic, 6) }),
+                    (0.7f, new[] { (fast, 6), (basic, 4) }),
+                    (0.8f, new[] { (tank, 2), (basic, 6), (fast, 6) }),
+                    (0.6f, new[] { (fast, 8), (tank, 4), (fast, 8) }),
+                };
+
+            // Harder: a longer road gives towers more time per UFO, so send far more,
+            // packed tighter, with Tanks from wave 2 and a Tank-heavy sixth wave.
+            case "Level-2":
+                return new[]
+                {
+                    (0.7f, new[] { (basic, 10), (fast, 6) }),
+                    (0.5f, new[] { (fast, 16), (tank, 3) }),
+                    (0.6f, new[] { (tank, 6), (basic, 10), (fast, 10) }),
+                    (0.4f, new[] { (fast, 24), (tank, 5) }),
+                    (0.5f, new[] { (tank, 10), (fast, 16), (basic, 12) }),
+                    (0.4f, new[] { (tank, 14), (fast, 20) }),
+                };
+
+            default:
+                return null;
+        }
+    }
+
     private static void SetUpWaves(Enemy basic, Enemy fast, Enemy tank)
     {
         EnemySpawner spawner = Object.FindAnyObjectByType<EnemySpawner>();
@@ -270,21 +320,14 @@ public static class TowerDefenseSetup
             return;
         }
 
-        // Later levels have their own waves, set in the Inspector, so leave those alone.
-        if (spawner.gameObject.scene.name != "Level-1")
+        string levelName = spawner.gameObject.scene.name;
+        var waves = WavePreset(levelName, basic, fast, tank);
+
+        if (waves == null)
         {
-            Debug.Log($"Kept the existing waves in {spawner.gameObject.scene.name}. Only Level-1's waves are set by this menu.");
+            Debug.Log($"No wave preset for {levelName} in TowerDefenseSetup.cs, so its waves in the Inspector were kept.");
             return;
         }
-
-        // Each wave: seconds between spawns, then (enemy type, count) groups in order.
-        var waves = new (float interval, (Enemy type, int count)[] groups)[]
-        {
-            (1.0f, new[] { (basic, 6) }),
-            (0.7f, new[] { (fast, 6), (basic, 4) }),
-            (0.8f, new[] { (tank, 2), (basic, 6), (fast, 6) }),
-            (0.6f, new[] { (fast, 8), (tank, 4), (fast, 8) }),
-        };
 
         SerializedObject serialized = new SerializedObject(spawner);
         SerializedProperty waveList = serialized.FindProperty("waves");
@@ -307,6 +350,8 @@ public static class TowerDefenseSetup
         }
 
         serialized.ApplyModifiedProperties();
+        EditorSceneManager.MarkSceneDirty(spawner.gameObject.scene);
+        Debug.Log($"Set {waves.Length} waves for {levelName}. Save the scene (Cmd+S).");
     }
 
     private static void SetUpScene(Tower[] towerPrefabs)
