@@ -105,6 +105,12 @@ public class TowerPlacer : MonoBehaviour
             return;
         }
 
+        if (hit.collider.GetComponentInParent<Scenery>() != null)
+        {
+            ShowMessage("Can't build on scenery.");
+            return;
+        }
+
         Vector3 position = hit.point;
 
         if (path != null && DistanceToPath(position) < minDistanceFromPath)

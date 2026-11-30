@@ -339,7 +339,7 @@ public static class TowerDefenseSetup
         }
     }
 
-    private static GameObject LoadModel(string modelName)
+    internal static GameObject LoadModel(string modelName)
     {
         string path = $"{ModelFolder}/{modelName}.fbx";
         GameObject model = AssetDatabase.LoadAssetAtPath<GameObject>(path);
@@ -352,7 +352,7 @@ public static class TowerDefenseSetup
         return model;
     }
 
-    private static GameObject InstantiateModel(string modelName, Transform parent)
+    internal static GameObject InstantiateModel(string modelName, Transform parent)
     {
         GameObject model = LoadModel(modelName);
         GameObject instance = (GameObject)PrefabUtility.InstantiatePrefab(model, parent);
@@ -386,7 +386,7 @@ public static class TowerDefenseSetup
 
     // Combined bounds of every mesh under `root`, in world space. Works on
     // objects that aren't in a scene yet, unlike Renderer.bounds.
-    private static Bounds GetBounds(GameObject root)
+    internal static Bounds GetBounds(GameObject root)
     {
         Bounds bounds = new Bounds(root.transform.position, Vector3.zero);
         bool first = true;

@@ -33,8 +33,10 @@ public class Projectile : MonoBehaviour
             return; // Already hit something this frame.
         }
 
-        // Fly through towers (including the one that fired) and other projectiles.
-        if (other.GetComponentInParent<Tower>() != null || other.GetComponentInParent<Projectile>() != null)
+        // Fly through towers (including the one that fired), other projectiles, and scenery.
+        if (other.GetComponentInParent<Tower>() != null
+            || other.GetComponentInParent<Projectile>() != null
+            || other.GetComponentInParent<Scenery>() != null)
         {
             return;
         }
