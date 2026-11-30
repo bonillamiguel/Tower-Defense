@@ -4,13 +4,14 @@ CS 381 (Video Game Design and Development), Assignment 2. Built in Unity 6000.6.
 
 ## How to play
 
-Open `Assets/Level-1.unity` and press Play. UFOs fly along the path in waves. If one reaches the end, the game is over.
+Open `Assets/Level-1.unity` and press Play. UFOs fly along the path in 4 waves. If one reaches the end, the game is over. Destroy every UFO in every wave to win.
 
 | Input | Action |
 | --- | --- |
 | `1` | Select the Rapid Tower (short, fires fast, light damage) |
 | `2` | Select the Cannon Tower (tall, fires slowly, heavy damage, long range) |
-| Left click | Place the selected tower on the ground (not on the path). You can place 5 towers. |
+| Left click | Place the selected tower on the ground (not on the path). You can place 5 towers. A circle under the mouse shows the tower's range: green where you can build, red where you can't. |
+| `R` | Restart the level (also a button on the win and game over screens) |
 
 ## Features
 
@@ -19,6 +20,8 @@ Open `Assets/Level-1.unity` and press Play. UFOs fly along the path in waves. If
 - Towers lead their shots: they aim where the enemy will be when the shot arrives, using its current position and velocity (`Tower.PredictAimPoint`)
 - Turrets swivel to face their aim point before firing
 - Projectiles fly under physics (Rigidbody + trigger collider)
+- Tiled ground with a road along the enemy path, and trees, rocks, and crystals as scenery
+- Win and game over screens with restart
 
 ## Rebuilding the prefabs
 

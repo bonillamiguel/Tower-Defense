@@ -38,6 +38,14 @@ public class EnemySpawner : MonoBehaviour
 
     [SerializeField] private Wave[] waves;
 
+    /// <summary>True once the last enemy of the last wave has spawned.</summary>
+    public bool AllWavesSpawned { get; private set; }
+
+    /// <summary>The wave in progress, counting from 1. 0 before the first wave starts.</summary>
+    public int CurrentWave { get; private set; }
+
+    public int WaveCount => waves != null ? waves.Length : 0;
+
     private void Start()
     {
         if (path == null)
@@ -61,7 +69,8 @@ public class EnemySpawner : MonoBehaviour
 
         for (int i = 0; i < waves.Length; i++)
         {
-            Debug.Log($"Wave {i + 1} of {waves.Length} started.");
+            CurrentWave = i + 1;
+            Debug.Log($"Wave {CurrentWave} of {waves.Length} started.");
 
             foreach (EnemyGroup group in waves[i].groups)
             {
@@ -84,6 +93,7 @@ public class EnemySpawner : MonoBehaviour
             }
         }
 
+        AllWavesSpawned = true;
         Debug.Log("All waves have spawned.");
     }
 

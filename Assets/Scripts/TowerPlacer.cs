@@ -2,7 +2,8 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 
 /// <summary>
-/// Lets the player click the ground to place towers, up to a limit.
+/// Lets the player click the ground to place towers, up to a limit, and shows
+/// the selected tower's range under the mouse before placing it.
 /// Put one of these in the scene.
 /// </summary>
 public class TowerPlacer : MonoBehaviour
@@ -22,7 +23,17 @@ public class TowerPlacer : MonoBehaviour
     [Tooltip("Leave empty to use the first WaypointPath found in the scene.")]
     [SerializeField] private WaypointPath path;
 
+    [Header("Range preview")]
+    [Tooltip("Color of the range circle where a tower can be placed.")]
+    [SerializeField] private Color validColor = new Color(0.3f, 1f, 0.3f, 0.9f);
+
+    [Tooltip("Color of the range circle where a tower can't be placed.")]
+    [SerializeField] private Color invalidColor = new Color(1f, 0.3f, 0.3f, 0.9f);
+
+    private const int CircleSegments = 64;
+
     private Camera mainCamera;
+    private LineRenderer rangeCircle;
     private int towersPlaced;
     private int selectedIndex;
     private string message = "";
@@ -43,7 +54,10 @@ public class TowerPlacer : MonoBehaviour
         {
             Debug.LogError("TowerPlacer needs at least one tower prefab (with no empty slots) and a camera tagged MainCamera.", this);
             enabled = false;
+            return;
         }
+
+        rangeCircle = CreateRangeCircle();
     }
 
     private void Update()
@@ -52,14 +66,38 @@ public class TowerPlacer : MonoBehaviour
 
         SelectTowerFromNumberKeys();
 
-        bool gameOver = GameManager.Instance != null && GameManager.Instance.IsGameOver;
+        bool finished = GameManager.Instance != null && GameManager.Instance.IsFinished;
 
-        if (gameOver || Mouse.current == null || !Mouse.current.leftButton.wasPressedThisFrame)
+        if (finished || Mouse.current == null || TowersLeft <= 0)
+        {
+            rangeCircle.enabled = false;
+
+            if (!finished && Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame)
+            {
+                ShowMessage("No towers left.");
+            }
+
+            return;
+        }
+
+        bool overGround = TryGetGroundPoint(Mouse.current.position.ReadValue(), out RaycastHit hit);
+        string problem = overGround ? GetPlacementProblem(hit) : null;
+
+        UpdateRangeCircle(overGround, hit.point, problem == null);
+
+        if (!overGround || !Mouse.current.leftButton.wasPressedThisFrame)
         {
             return;
         }
 
-        TryPlaceTower(Mouse.current.position.ReadValue());
+        if (problem != null)
+        {
+            ShowMessage(problem);
+            return;
+        }
+
+        Instantiate(towerPrefabs[selectedIndex], hit.point, Quaternion.identity);
+        towersPlaced++;
     }
 
     private void SelectTowerFromNumberKeys()
@@ -82,54 +120,81 @@ public class TowerPlacer : MonoBehaviour
         }
     }
 
-    private void TryPlaceTower(Vector2 screenPosition)
+    private bool TryGetGroundPoint(Vector2 screenPosition, out RaycastHit hit)
     {
-        if (TowersLeft <= 0)
-        {
-            ShowMessage("No towers left.");
-            return;
-        }
-
         Ray ray = mainCamera.ScreenPointToRay(screenPosition);
 
-        // Ignore triggers so clicks pass through projectiles in flight.
-        if (!Physics.Raycast(ray, out RaycastHit hit, Mathf.Infinity, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
-        {
-            return; // Clicked off the map.
-        }
+        // Ignore triggers so the mouse passes through projectiles in flight.
+        return Physics.Raycast(ray, out hit, Mathf.Infinity, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+    }
 
-        // Only build on the ground, not on top of an enemy or another tower.
+    /// <summary>Why a tower can't go where the mouse is, or null if it can.</summary>
+    private string GetPlacementProblem(RaycastHit hit)
+    {
         if (hit.collider.GetComponentInParent<Tower>() != null || hit.collider.GetComponentInParent<Enemy>() != null)
         {
-            ShowMessage("Can't build there.");
-            return;
+            return "Can't build there.";
         }
 
         if (hit.collider.GetComponentInParent<Scenery>() != null)
         {
-            ShowMessage("Can't build on scenery.");
-            return;
+            return "Can't build on scenery.";
         }
 
-        Vector3 position = hit.point;
-
-        if (path != null && DistanceToPath(position) < minDistanceFromPath)
+        if (path != null && DistanceToPath(hit.point) < minDistanceFromPath)
         {
-            ShowMessage("Can't build on the path.");
-            return;
+            return "Can't build on the path.";
         }
 
         foreach (Tower tower in Tower.Active)
         {
-            if (FlatDistance(tower.transform.position, position) < minDistanceBetweenTowers)
+            if (FlatDistance(tower.transform.position, hit.point) < minDistanceBetweenTowers)
             {
-                ShowMessage("Too close to another tower.");
-                return;
+                return "Too close to another tower.";
             }
         }
 
-        Instantiate(towerPrefabs[selectedIndex], position, Quaternion.identity);
-        towersPlaced++;
+        return null;
+    }
+
+    private LineRenderer CreateRangeCircle()
+    {
+        LineRenderer line = new GameObject("Range Preview").AddComponent<LineRenderer>();
+        line.transform.SetParent(transform);
+        line.useWorldSpace = false;
+        line.loop = true;
+        line.positionCount = CircleSegments;
+        line.widthMultiplier = 0.15f;
+        line.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+        line.receiveShadows = false;
+        line.material = new Material(Shader.Find("Sprites/Default"));
+        line.enabled = false;
+        return line;
+    }
+
+    private void UpdateRangeCircle(bool visible, Vector3 center, bool valid)
+    {
+        rangeCircle.enabled = visible;
+
+        if (!visible)
+        {
+            return;
+        }
+
+        float radius = towerPrefabs[selectedIndex].Range;
+
+        for (int i = 0; i < CircleSegments; i++)
+        {
+            float angle = i * Mathf.PI * 2f / CircleSegments;
+            rangeCircle.SetPosition(i, new Vector3(Mathf.Cos(angle) * radius, 0f, Mathf.Sin(angle) * radius));
+        }
+
+        // Float just above the ground so the tiles don't hide it.
+        rangeCircle.transform.position = center + Vector3.up * 0.1f;
+
+        Color color = valid ? validColor : invalidColor;
+        rangeCircle.startColor = color;
+        rangeCircle.endColor = color;
     }
 
     // Shortest distance from a point to any segment of the path, ignoring height.
@@ -169,6 +234,11 @@ public class TowerPlacer : MonoBehaviour
     // Temporary on-screen display for greyboxing. Replace with real UI later.
     private void OnGUI()
     {
+        if (GameManager.Instance != null && GameManager.Instance.IsFinished)
+        {
+            return; // The end screen takes over.
+        }
+
         GUIStyle style = new GUIStyle(GUI.skin.label) { fontSize = 24 };
 
         float y = 70f;

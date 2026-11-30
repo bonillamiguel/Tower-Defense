@@ -52,6 +52,7 @@ public class Tower : MonoBehaviour
 
     public string DisplayName => displayName;
     public string Description => description;
+    public float Range => range;
 
     private void OnEnable()
     {
