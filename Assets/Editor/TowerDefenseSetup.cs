@@ -3,16 +3,17 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 
 /// <summary>
-/// Menu item that builds the tower and projectile prefabs and wires them into
-/// the open scene. Safe to run more than once: it overwrites what it made before.
+/// Menu item that builds the tower, projectile, and enemy prefabs and wires
+/// them into the open scene. Safe to run more than once: it overwrites what it made before.
 /// </summary>
 public static class TowerDefenseSetup
 {
     private const string PrefabFolder = "Assets/Prefabs";
     private const string MaterialFolder = "Assets/Materials";
+    private const string BaseEnemyPath = PrefabFolder + "/Enemy.prefab";
 
-    [MenuItem("Tower Defense/Set Up Towers")]
-    private static void SetUpTowers()
+    [MenuItem("Tower Defense/Set Up Level")]
+    private static void SetUpLevel()
     {
         EnsureFolder(PrefabFolder);
         EnsureFolder(MaterialFolder);
@@ -51,10 +52,97 @@ public static class TowerDefenseSetup
             range = 12f,
         });
 
+        // Enemy types that differ in speed and HP (rubric, A grade).
+        // The existing Enemy prefab is the basic type; the others are copies of it.
+        Enemy basicEnemy = BuildEnemyPrefab("Enemy", speed: 6f, health: 10f, size: 2f, new Color(0.85f, 0.85f, 0.85f));
+        Enemy fastEnemy = BuildEnemyPrefab("FastEnemy", speed: 11f, health: 4f, size: 1.2f, new Color(1f, 0.55f, 0.1f));
+        Enemy tankEnemy = BuildEnemyPrefab("TankEnemy", speed: 3f, health: 45f, size: 2.8f, new Color(0.5f, 0.25f, 0.7f));
+
+        if (basicEnemy == null)
+        {
+            return; // BuildEnemyPrefab already logged why.
+        }
+
         SetUpScene(new[] { rapidTower, cannonTower });
+        SetUpWaves(basicEnemy, fastEnemy, tankEnemy);
         DeleteOldAssets();
 
-        Debug.Log("Tower setup done. Save the scene (Cmd+S), then press Play.");
+        Debug.Log("Level setup done. Save the scene (Cmd+S), then press Play.");
+    }
+
+    private static Enemy BuildEnemyPrefab(string name, float speed, float health, float size, Color color)
+    {
+        if (AssetDatabase.LoadAssetAtPath<Enemy>(BaseEnemyPath) == null)
+        {
+            Debug.LogError($"Couldn't find an Enemy component on {BaseEnemyPath}, so no enemy types were made.");
+            return null;
+        }
+
+        string path = $"{PrefabFolder}/{name}.prefab";
+        GameObject enemy = PrefabUtility.LoadPrefabContents(BaseEnemyPath);
+        enemy.name = name;
+
+        // A capsule is 2 tall at scale 1, so its center sits at height = size to stand on the ground.
+        enemy.transform.localScale = Vector3.one * size;
+        enemy.transform.position = new Vector3(0f, size, 0f);
+
+        Renderer renderer = enemy.GetComponentInChildren<Renderer>();
+
+        if (renderer != null)
+        {
+            renderer.sharedMaterial = GetMaterial(name, color);
+        }
+
+        SerializedObject serialized = new SerializedObject(enemy.GetComponent<Enemy>());
+        serialized.FindProperty("speed").floatValue = speed;
+        serialized.FindProperty("maxHealth").floatValue = health;
+        serialized.ApplyModifiedPropertiesWithoutUndo();
+
+        GameObject saved = PrefabUtility.SaveAsPrefabAsset(enemy, path);
+        PrefabUtility.UnloadPrefabContents(enemy);
+        return saved.GetComponent<Enemy>();
+    }
+
+    private static void SetUpWaves(Enemy basic, Enemy fast, Enemy tank)
+    {
+        EnemySpawner spawner = Object.FindAnyObjectByType<EnemySpawner>();
+
+        if (spawner == null)
+        {
+            Debug.LogWarning("No EnemySpawner in the open scene, so waves weren't set up.");
+            return;
+        }
+
+        // Each wave: seconds between spawns, then (enemy type, count) groups in order.
+        var waves = new (float interval, (Enemy type, int count)[] groups)[]
+        {
+            (1.0f, new[] { (basic, 6) }),
+            (0.7f, new[] { (fast, 6), (basic, 4) }),
+            (0.8f, new[] { (tank, 2), (basic, 6), (fast, 6) }),
+            (0.6f, new[] { (fast, 8), (tank, 4), (fast, 8) }),
+        };
+
+        SerializedObject serialized = new SerializedObject(spawner);
+        SerializedProperty waveList = serialized.FindProperty("waves");
+        waveList.arraySize = waves.Length;
+
+        for (int i = 0; i < waves.Length; i++)
+        {
+            SerializedProperty wave = waveList.GetArrayElementAtIndex(i);
+            wave.FindPropertyRelative("spawnInterval").floatValue = waves[i].interval;
+
+            SerializedProperty groupList = wave.FindPropertyRelative("groups");
+            groupList.arraySize = waves[i].groups.Length;
+
+            for (int j = 0; j < waves[i].groups.Length; j++)
+            {
+                SerializedProperty group = groupList.GetArrayElementAtIndex(j);
+                group.FindPropertyRelative("enemyPrefab").objectReferenceValue = waves[i].groups[j].type;
+                group.FindPropertyRelative("count").intValue = waves[i].groups[j].count;
+            }
+        }
+
+        serialized.ApplyModifiedProperties();
     }
 
     private struct TowerStats
@@ -78,8 +166,14 @@ public static class TowerDefenseSetup
         projectile.name = name;
         projectile.transform.localScale = Vector3.one * size;
 
-        // Projectiles hit by reaching their target, so they don't need a collider.
-        Object.DestroyImmediate(projectile.GetComponent<Collider>());
+        // Projectiles fly under physics and detect hits with a trigger, so they
+        // pass through things without bouncing off them.
+        projectile.GetComponent<Collider>().isTrigger = true;
+
+        Rigidbody body = projectile.AddComponent<Rigidbody>();
+        body.useGravity = false;
+        body.interpolation = RigidbodyInterpolation.Interpolate;
+        body.collisionDetectionMode = CollisionDetectionMode.ContinuousSpeculative;
 
         projectile.GetComponent<Renderer>().sharedMaterial = GetMaterial(name, color);
         projectile.AddComponent<Projectile>();

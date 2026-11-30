@@ -92,7 +92,8 @@ public class TowerPlacer : MonoBehaviour
 
         Ray ray = mainCamera.ScreenPointToRay(screenPosition);
 
-        if (!Physics.Raycast(ray, out RaycastHit hit))
+        // Ignore triggers so clicks pass through projectiles in flight.
+        if (!Physics.Raycast(ray, out RaycastHit hit, Mathf.Infinity, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
         {
             return; // Clicked off the map.
         }

@@ -27,6 +27,9 @@ public class Enemy : MonoBehaviour
     private int targetIndex;
     private float health;
 
+    /// <summary>How fast and in which direction this enemy moved last frame, so towers can lead their shots.</summary>
+    public Vector3 Velocity { get; private set; }
+
     private void Awake()
     {
         health = maxHealth;
@@ -81,7 +84,14 @@ public class Enemy : MonoBehaviour
         Vector3 target = AtEnemyHeight(path.GetPosition(targetIndex));
 
         FaceToward(target);
+
+        Vector3 previousPosition = transform.position;
         transform.position = Vector3.MoveTowards(transform.position, target, speed * Time.deltaTime);
+
+        if (Time.deltaTime > 0f)
+        {
+            Velocity = (transform.position - previousPosition) / Time.deltaTime;
+        }
 
         if (transform.position == target)
         {

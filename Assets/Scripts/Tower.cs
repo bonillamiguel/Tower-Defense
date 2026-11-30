@@ -73,10 +73,62 @@ public class Tower : MonoBehaviour
         if (target != null)
         {
             Vector3 spawnPosition = firePoint != null ? firePoint.position : transform.position;
+            Vector3 aimPoint = PredictAimPoint(spawnPosition, target.transform.position, target.Velocity, projectileSpeed);
+
             Projectile projectile = Instantiate(projectilePrefab, spawnPosition, Quaternion.identity);
-            projectile.Launch(target, damage, projectileSpeed);
+            projectile.Launch(aimPoint - spawnPosition, projectileSpeed, damage);
             cooldown = 1f / fireRate;
         }
+    }
+
+    /// <summary>
+    /// Where to aim so a projectile fired now meets a target that keeps moving
+    /// at its current velocity.
+    /// </summary>
+    /// <remarks>
+    /// After t seconds the target is at targetPosition + targetVelocity * t, and the
+    /// projectile has flown projectileSpeed * t. They meet when those distances match:
+    ///     |offset + targetVelocity * t| = projectileSpeed * t
+    /// Squaring both sides gives a quadratic a*t^2 + b*t + c = 0, solved below.
+    /// </remarks>
+    private static Vector3 PredictAimPoint(Vector3 shooterPosition, Vector3 targetPosition, Vector3 targetVelocity, float projectileSpeed)
+    {
+        Vector3 offset = targetPosition - shooterPosition;
+
+        float a = Vector3.Dot(targetVelocity, targetVelocity) - projectileSpeed * projectileSpeed;
+        float b = 2f * Vector3.Dot(offset, targetVelocity);
+        float c = Vector3.Dot(offset, offset);
+
+        float time;
+
+        if (Mathf.Abs(a) < 0.0001f)
+        {
+            // Target and projectile have the same speed, so the equation is linear.
+            time = Mathf.Abs(b) > 0.0001f ? -c / b : -1f;
+        }
+        else
+        {
+            float discriminant = b * b - 4f * a * c;
+
+            if (discriminant < 0f)
+            {
+                return targetPosition; // Can't catch it, so aim straight at it.
+            }
+
+            float root = Mathf.Sqrt(discriminant);
+            float t1 = (-b - root) / (2f * a);
+            float t2 = (-b + root) / (2f * a);
+
+            // Use the soonest meeting time that's in the future.
+            time = Mathf.Min(t1, t2) > 0f ? Mathf.Min(t1, t2) : Mathf.Max(t1, t2);
+        }
+
+        if (time <= 0f)
+        {
+            return targetPosition;
+        }
+
+        return targetPosition + targetVelocity * time;
     }
 
     private Enemy FindClosestEnemyInRange()

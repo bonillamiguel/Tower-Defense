@@ -3,21 +3,29 @@ using UnityEngine;
 
 /// <summary>
 /// Spawns waves of enemies at the start of a WaypointPath.
+/// Each wave is a list of groups, like "5 basic enemies, then 3 tanks".
 /// </summary>
 public class EnemySpawner : MonoBehaviour
 {
     [System.Serializable]
+    private class EnemyGroup
+    {
+        [Tooltip("Which enemy type this group spawns.")]
+        public Enemy enemyPrefab;
+
+        [Tooltip("How many of that enemy to spawn.")]
+        public int count = 5;
+    }
+
+    [System.Serializable]
     private class Wave
     {
-        [Tooltip("How many enemies this wave spawns.")]
-        public int enemyCount = 5;
+        [Tooltip("Groups spawn in order, top to bottom.")]
+        public EnemyGroup[] groups;
 
         [Tooltip("Seconds between each enemy in this wave.")]
         public float spawnInterval = 1f;
     }
-
-    [Tooltip("The enemy prefab to spawn.")]
-    [SerializeField] private Enemy enemyPrefab;
 
     [Tooltip("Leave empty to use the first WaypointPath found in the scene.")]
     [SerializeField] private WaypointPath path;
@@ -28,12 +36,7 @@ public class EnemySpawner : MonoBehaviour
     [Tooltip("Seconds between the last spawn of one wave and the start of the next.")]
     [SerializeField] private float timeBetweenWaves = 5f;
 
-    [SerializeField] private Wave[] waves =
-    {
-        new Wave { enemyCount = 5, spawnInterval = 1f },
-        new Wave { enemyCount = 8, spawnInterval = 0.8f },
-        new Wave { enemyCount = 12, spawnInterval = 0.6f },
-    };
+    [SerializeField] private Wave[] waves;
 
     private void Start()
     {
@@ -42,9 +45,9 @@ public class EnemySpawner : MonoBehaviour
             path = FindAnyObjectByType<WaypointPath>();
         }
 
-        if (enemyPrefab == null || path == null || path.Count < 2)
+        if (path == null || path.Count < 2 || waves == null || waves.Length == 0)
         {
-            Debug.LogError("EnemySpawner needs an enemy prefab and a WaypointPath with at least 2 waypoints.", this);
+            Debug.LogError("EnemySpawner needs waves and a WaypointPath with at least 2 waypoints.", this);
             enabled = false;
             return;
         }
@@ -60,10 +63,19 @@ public class EnemySpawner : MonoBehaviour
         {
             Debug.Log($"Wave {i + 1} of {waves.Length} started.");
 
-            for (int j = 0; j < waves[i].enemyCount; j++)
+            foreach (EnemyGroup group in waves[i].groups)
             {
-                SpawnEnemy();
-                yield return new WaitForSeconds(waves[i].spawnInterval);
+                if (group.enemyPrefab == null)
+                {
+                    Debug.LogError($"Wave {i + 1} has a group with no enemy prefab.", this);
+                    continue;
+                }
+
+                for (int j = 0; j < group.count; j++)
+                {
+                    SpawnEnemy(group.enemyPrefab);
+                    yield return new WaitForSeconds(waves[i].spawnInterval);
+                }
             }
 
             if (i < waves.Length - 1)
@@ -75,7 +87,7 @@ public class EnemySpawner : MonoBehaviour
         Debug.Log("All waves have spawned.");
     }
 
-    private void SpawnEnemy()
+    private void SpawnEnemy(Enemy enemyPrefab)
     {
         // Keep the prefab's height so the enemy stands on the ground.
         Vector3 position = path.GetPosition(0);

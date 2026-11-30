@@ -292,16 +292,35 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 87bd4a85c65eb4462857cf90dd1b428f, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::EnemySpawner
-  enemyPrefab: {fileID: 4163429191213239514, guid: ad93cd5549a564138a3fbb24ba0056b5, type: 3}
   path: {fileID: 0}
   firstWaveDelay: 2
   timeBetweenWaves: 5
   waves:
-  - enemyCount: 5
+  - groups:
+    - enemyPrefab: {fileID: 4163429191213239514, guid: ad93cd5549a564138a3fbb24ba0056b5, type: 3}
+      count: 6
     spawnInterval: 1
-  - enemyCount: 8
+  - groups:
+    - enemyPrefab: {fileID: 971095473226399660, guid: a111edfcda7264846904ca71fa1c280f, type: 3}
+      count: 6
+    - enemyPrefab: {fileID: 4163429191213239514, guid: ad93cd5549a564138a3fbb24ba0056b5, type: 3}
+      count: 4
+    spawnInterval: 0.7
+  - groups:
+    - enemyPrefab: {fileID: 1763041932690668258, guid: 81e6dc1c5dde04a428b21be72b89a112, type: 3}
+      count: 2
+    - enemyPrefab: {fileID: 4163429191213239514, guid: ad93cd5549a564138a3fbb24ba0056b5, type: 3}
+      count: 6
+    - enemyPrefab: {fileID: 971095473226399660, guid: a111edfcda7264846904ca71fa1c280f, type: 3}
+      count: 6
     spawnInterval: 0.8
-  - enemyCount: 12
+  - groups:
+    - enemyPrefab: {fileID: 971095473226399660, guid: a111edfcda7264846904ca71fa1c280f, type: 3}
+      count: 8
+    - enemyPrefab: {fileID: 1763041932690668258, guid: 81e6dc1c5dde04a428b21be72b89a112, type: 3}
+      count: 4
+    - enemyPrefab: {fileID: 971095473226399660, guid: a111edfcda7264846904ca71fa1c280f, type: 3}
+      count: 8
     spawnInterval: 0.6
 --- !u!4 &297065658
 Transform:

@@ -1,38 +1,54 @@
 using UnityEngine;
 
 /// <summary>
-/// Flies toward one enemy and damages it on arrival.
+/// Flies in a straight line using physics and damages the first enemy it touches.
+/// Needs a Rigidbody and a trigger collider (the setup menu adds both).
 /// </summary>
+[RequireComponent(typeof(Rigidbody))]
 public class Projectile : MonoBehaviour
 {
-    private Enemy target;
-    private float damage;
-    private float speed;
+    [Tooltip("Seconds before a projectile that missed removes itself.")]
+    [SerializeField] private float lifetime = 4f;
 
-    /// <summary>The tower that fires this sets where it goes, how hard it hits, and how fast it flies.</summary>
-    public void Launch(Enemy newTarget, float newDamage, float newSpeed)
+    private float damage;
+    private bool hasHit;
+
+    /// <summary>The tower that fires this sets its direction, speed, and damage.</summary>
+    public void Launch(Vector3 direction, float speed, float newDamage)
     {
-        target = newTarget;
         damage = newDamage;
-        speed = newSpeed;
+
+        Rigidbody body = GetComponent<Rigidbody>();
+        body.useGravity = false;
+        body.linearVelocity = direction.normalized * speed;
+
+        transform.rotation = Quaternion.LookRotation(direction);
+        Destroy(gameObject, lifetime);
     }
 
-    private void Update()
+    private void OnTriggerEnter(Collider other)
     {
-        // The target may have died or reached the end while this was flying.
-        if (target == null)
+        if (hasHit)
         {
-            Destroy(gameObject);
+            return; // Already hit something this frame.
+        }
+
+        // Fly through towers (including the one that fired) and other projectiles.
+        if (other.GetComponentInParent<Tower>() != null || other.GetComponentInParent<Projectile>() != null)
+        {
             return;
         }
 
-        Vector3 targetPosition = target.transform.position;
-        transform.position = Vector3.MoveTowards(transform.position, targetPosition, speed * Time.deltaTime);
+        hasHit = true;
 
-        if (transform.position == targetPosition)
+        Enemy enemy = other.GetComponentInParent<Enemy>();
+
+        if (enemy != null)
         {
-            target.TakeDamage(damage);
-            Destroy(gameObject);
+            enemy.TakeDamage(damage);
         }
+
+        // Anything else, like the ground, just stops the projectile.
+        Destroy(gameObject);
     }
 }
