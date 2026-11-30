@@ -7,8 +7,8 @@ using UnityEngine.InputSystem;
 /// </summary>
 public class TowerPlacer : MonoBehaviour
 {
-    [Tooltip("The tower prefab to place.")]
-    [SerializeField] private Tower towerPrefab;
+    [Tooltip("The tower types the player can choose from. Number keys 1, 2, 3... pick them in this order.")]
+    [SerializeField] private Tower[] towerPrefabs;
 
     [Tooltip("How many towers the player can place in total.")]
     [SerializeField] private int maxTowers = 5;
@@ -24,6 +24,7 @@ public class TowerPlacer : MonoBehaviour
 
     private Camera mainCamera;
     private int towersPlaced;
+    private int selectedIndex;
     private string message = "";
     private float messageTimer;
 
@@ -38,9 +39,9 @@ public class TowerPlacer : MonoBehaviour
             path = FindAnyObjectByType<WaypointPath>();
         }
 
-        if (towerPrefab == null || mainCamera == null)
+        if (towerPrefabs == null || towerPrefabs.Length == 0 || System.Array.IndexOf(towerPrefabs, null) >= 0 || mainCamera == null)
         {
-            Debug.LogError("TowerPlacer needs a tower prefab and a camera tagged MainCamera.", this);
+            Debug.LogError("TowerPlacer needs at least one tower prefab (with no empty slots) and a camera tagged MainCamera.", this);
             enabled = false;
         }
     }
@@ -48,6 +49,8 @@ public class TowerPlacer : MonoBehaviour
     private void Update()
     {
         messageTimer -= Time.unscaledDeltaTime;
+
+        SelectTowerFromNumberKeys();
 
         bool gameOver = GameManager.Instance != null && GameManager.Instance.IsGameOver;
 
@@ -57,6 +60,26 @@ public class TowerPlacer : MonoBehaviour
         }
 
         TryPlaceTower(Mouse.current.position.ReadValue());
+    }
+
+    private void SelectTowerFromNumberKeys()
+    {
+        Keyboard keyboard = Keyboard.current;
+
+        if (keyboard == null)
+        {
+            return;
+        }
+
+        Key[] numberKeys = { Key.Digit1, Key.Digit2, Key.Digit3, Key.Digit4, Key.Digit5 };
+
+        for (int i = 0; i < towerPrefabs.Length && i < numberKeys.Length; i++)
+        {
+            if (keyboard[numberKeys[i]].wasPressedThisFrame)
+            {
+                selectedIndex = i;
+            }
+        }
     }
 
     private void TryPlaceTower(Vector2 screenPosition)
@@ -98,7 +121,7 @@ public class TowerPlacer : MonoBehaviour
             }
         }
 
-        Instantiate(towerPrefab, position, Quaternion.identity);
+        Instantiate(towerPrefabs[selectedIndex], position, Quaternion.identity);
         towersPlaced++;
     }
 
@@ -141,12 +164,31 @@ public class TowerPlacer : MonoBehaviour
     {
         GUIStyle style = new GUIStyle(GUI.skin.label) { fontSize = 24 };
 
-        GUI.Label(new Rect(20, 70, 800, 40), "Left-click the ground to place a tower.", style);
-        GUI.Label(new Rect(20, 105, 800, 40), $"Towers left: {TowersLeft} / {maxTowers}", style);
+        float y = 70f;
+
+        GUI.Label(new Rect(20, y, 900, 40), "Left-click the ground (not the path) to place a tower.", style);
+        y += 35f;
+
+        if (towerPrefabs.Length > 1)
+        {
+            GUI.Label(new Rect(20, y, 900, 40), "Press a number key to choose a tower type:", style);
+            y += 35f;
+        }
+
+        for (int i = 0; i < towerPrefabs.Length; i++)
+        {
+            string marker = i == selectedIndex ? ">" : "   ";
+            Tower tower = towerPrefabs[i];
+            GUI.Label(new Rect(20, y, 900, 40), $"{marker} {i + 1}: {tower.DisplayName} - {tower.Description}", style);
+            y += 35f;
+        }
+
+        GUI.Label(new Rect(20, y, 900, 40), $"Towers left: {TowersLeft} / {maxTowers}", style);
+        y += 35f;
 
         if (messageTimer > 0f)
         {
-            GUI.Label(new Rect(20, 140, 800, 40), message, style);
+            GUI.Label(new Rect(20, y, 900, 40), message, style);
         }
     }
 }

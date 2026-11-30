@@ -11,6 +11,12 @@ public class Tower : MonoBehaviour
     /// <summary>Every tower currently in the scene, so placement can check spacing.</summary>
     public static IReadOnlyList<Tower> Active => active;
 
+    [Tooltip("Name shown to the player when choosing a tower.")]
+    [SerializeField] private string displayName = "Tower";
+
+    [Tooltip("Short description shown to the player when choosing a tower.")]
+    [SerializeField] private string description = "";
+
     [Tooltip("The projectile prefab to fire.")]
     [SerializeField] private Projectile projectilePrefab;
 
@@ -26,7 +32,13 @@ public class Tower : MonoBehaviour
     [Tooltip("Damage dealt by each shot.")]
     [SerializeField] private float damage = 5f;
 
+    [Tooltip("How fast projectiles fly, in units per second.")]
+    [SerializeField] private float projectileSpeed = 20f;
+
     private float cooldown;
+
+    public string DisplayName => displayName;
+    public string Description => description;
 
     private void OnEnable()
     {
@@ -62,7 +74,7 @@ public class Tower : MonoBehaviour
         {
             Vector3 spawnPosition = firePoint != null ? firePoint.position : transform.position;
             Projectile projectile = Instantiate(projectilePrefab, spawnPosition, Quaternion.identity);
-            projectile.Launch(target, damage);
+            projectile.Launch(target, damage, projectileSpeed);
             cooldown = 1f / fireRate;
         }
     }

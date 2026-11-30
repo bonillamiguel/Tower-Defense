@@ -785,7 +785,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: dbfaa0d18736e467597c67c51eafd8f8, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::TowerPlacer
-  towerPrefab: {fileID: 4514956879104662822, guid: 7dcd01877bddf4f02a697ff2c565f630, type: 3}
+  towerPrefabs:
+  - {fileID: 880137521120741718, guid: 753eb72ab6384456d9ffdae3434d7793, type: 3}
+  - {fileID: 2458459066252216938, guid: 021d22812f89244d3be054de13fc45ab, type: 3}
   maxTowers: 5
   minDistanceFromPath: 2
   minDistanceBetweenTowers: 2

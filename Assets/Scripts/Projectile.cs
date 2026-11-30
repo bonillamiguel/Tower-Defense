@@ -5,16 +5,16 @@ using UnityEngine;
 /// </summary>
 public class Projectile : MonoBehaviour
 {
-    [Tooltip("Movement speed in units per second.")]
-    [SerializeField] private float speed = 20f;
-
     private Enemy target;
     private float damage;
+    private float speed;
 
-    public void Launch(Enemy newTarget, float newDamage)
+    /// <summary>The tower that fires this sets where it goes, how hard it hits, and how fast it flies.</summary>
+    public void Launch(Enemy newTarget, float newDamage, float newSpeed)
     {
         target = newTarget;
         damage = newDamage;
+        speed = newSpeed;
     }
 
     private void Update()
